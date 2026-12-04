@@ -7,7 +7,8 @@ Run:  python -m app.seed
 """
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,50 @@ from app.models.project import (
     RoleRequirementSkill,
 )
 from app.models.ticket import Ticket
+
+
+class SeedDates(NamedTuple):
+    """Every seeded calendar date, derived from "today" so the demo stays current.
+
+    The story is fixed, only the anchor moves: Project Helios is active (started
+    ~2 months ago, ends ~2 months ahead), Project Atlas is staffing (starts in
+    ~2 weeks), availability windows cover the recent past and the next ~6 months,
+    and Helios tickets are done, overdue by days to weeks, or recently due.
+    """
+
+    helios_start: datetime
+    helios_end: datetime
+    atlas_start: datetime
+    atlas_end: datetime
+    availability_start: datetime
+    availability_end: datetime
+    ticket_done_due: datetime
+    ticket_in_progress_due: datetime
+    ticket_blocked_due: datetime
+    ticket_ready_due: datetime
+
+
+def compute_seed_dates(now: datetime | None = None) -> SeedDates:
+    """Build the seed calendar relative to ``now`` (UTC midnight of today)."""
+    current = now or datetime.now(UTC)
+    today = datetime(current.year, current.month, current.day, tzinfo=UTC)
+
+    def at(days: int) -> datetime:
+        return today + timedelta(days=days)
+
+    return SeedDates(
+        helios_start=at(-60),
+        helios_end=at(60),
+        atlas_start=at(14),
+        atlas_end=at(104),
+        availability_start=at(-90),
+        availability_end=at(180),
+        ticket_done_due=at(-40),
+        ticket_in_progress_due=at(-5),  # overdue
+        ticket_blocked_due=at(-12),  # overdue
+        ticket_ready_due=at(-3),  # overdue
+    )
+
 
 _SKILLS = [
     ("Python", "Backend"),
@@ -101,6 +146,7 @@ _SUPERVISORS = {
 
 
 async def seed() -> None:
+    dates = compute_seed_dates()
     async with async_session_factory() as session:
         org = await session.scalar(
             select(Organization).where(Organization.id == DEMO_ORGANIZATION_ID)
@@ -194,8 +240,8 @@ async def seed() -> None:
                 business_objective="Consolidate staffing and delivery tooling.",
                 priority="high",
                 status="staffing",
-                start_date=datetime(2026, 10, 1, tzinfo=UTC),
-                target_end_date=datetime(2026, 12, 31, tzinfo=UTC),
+                start_date=dates.atlas_start,
+                target_end_date=dates.atlas_end,
             )
             session.add(project)
             await session.flush()
@@ -222,9 +268,9 @@ async def seed() -> None:
         # Ensure the demo project has a duration (idempotent) so the Team
         # Builder can compute capacity for the project period.
         if project.start_date is None:
-            project.start_date = datetime(2026, 10, 1, tzinfo=UTC)
+            project.start_date = dates.atlas_start
         if project.target_end_date is None:
-            project.target_end_date = datetime(2026, 12, 31, tzinfo=UTC)
+            project.target_end_date = dates.atlas_end
 
         # Availability so employees have computable capacity (idempotent).
         # Unknown availability is never treated as available (MASTER FR-006),
@@ -236,8 +282,8 @@ async def seed() -> None:
         # dashboard's current-capacity view is accurate. Base capacities are
         # >= each employee's seeded active allocation so the demo team is not
         # spuriously overallocated.
-        period_start = datetime(2026, 8, 1, tzinfo=UTC)
-        period_end = datetime(2027, 3, 31, tzinfo=UTC)
+        period_start = dates.availability_start
+        period_end = dates.availability_end
         availability_by_code = {
             "EMP-1001": 100,
             "EMP-1002": 100,
@@ -319,7 +365,7 @@ async def seed() -> None:
                     ]
                 )
 
-        await _seed_active_project(session, org, employees_by_code)
+        await _seed_active_project(session, org, employees_by_code, dates)
 
         await _seed_notifications(session, org)
 
@@ -331,6 +377,7 @@ async def _seed_active_project(
     session: AsyncSession,
     org: Organization,
     employees_by_code: dict[str, Employee],
+    dates: SeedDates,
 ) -> None:
     """Seed an active project with a confirmed team, tickets, and feedback.
 
@@ -349,8 +396,8 @@ async def _seed_active_project(
     priya = employees_by_code["EMP-1004"]
     liam = employees_by_code["EMP-1005"]
 
-    start = datetime(2026, 8, 1, tzinfo=UTC)
-    end = datetime(2026, 11, 30, tzinfo=UTC)
+    start = dates.helios_start
+    end = dates.helios_end
 
     project = Project(
         organization_id=org.id,
@@ -438,7 +485,7 @@ async def _seed_active_project(
                 priority=TicketPriority.HIGH,
                 assignee_id=daniel.id,
                 story_points=5,
-                due_date=datetime(2026, 8, 20, tzinfo=UTC),
+                due_date=dates.ticket_done_due,
             ),
             Ticket(
                 organization_id=org.id,
@@ -450,7 +497,7 @@ async def _seed_active_project(
                 priority=TicketPriority.HIGH,
                 assignee_id=daniel.id,
                 story_points=8,
-                due_date=datetime(2026, 9, 1, tzinfo=UTC),  # overdue
+                due_date=dates.ticket_in_progress_due,  # overdue
             ),
             Ticket(
                 organization_id=org.id,
@@ -462,7 +509,7 @@ async def _seed_active_project(
                 priority=TicketPriority.CRITICAL,
                 assignee_id=priya.id,
                 story_points=8,
-                due_date=datetime(2026, 10, 15, tzinfo=UTC),
+                due_date=dates.ticket_blocked_due,
                 blocker_reason="Waiting on the ingestion API to expose metrics.",
             ),
             Ticket(
@@ -475,7 +522,7 @@ async def _seed_active_project(
                 priority=TicketPriority.MEDIUM,
                 assignee_id=liam.id,
                 story_points=5,
-                due_date=datetime(2026, 11, 1, tzinfo=UTC),
+                due_date=dates.ticket_ready_due,
             ),
         ]
     )

@@ -45,7 +45,7 @@ describe('EmployeeFeedbackContainer states', () => {
       error: { status: 403 } as ApiError,
     });
     render(<EmployeeFeedbackContainer employeeId='e1' />);
-    expect(screen.getByText(/permission/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn't part of the/i)).toBeInTheDocument();
   });
 
   it('renders an error state with retry on failure', () => {

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 
-import { cn } from '@/utils/cn';
+import { Button } from '@/components/ui/Button';
+import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { ProjectPrioritySchema } from '@/features/projects/schemas';
 import type {
   Project,
   ProjectPriority,
   UpdateProjectDetailsInput,
 } from '@/features/projects/types';
+import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 
 interface ProjectDetailsFormProps {
   project: Project;
@@ -15,6 +17,12 @@ interface ProjectDetailsFormProps {
 }
 
 const PRIORITIES = ProjectPrioritySchema.options;
+
+type Errors = { name?: string; teamSize?: string };
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 /** Edit the core project details (name, description, objective, priority). */
 export function ProjectDetailsForm({
@@ -31,40 +39,44 @@ export function ProjectDetailsForm({
   const [expectedTeamSize, setExpectedTeamSize] = useState(
     project.expected_team_size?.toString() ?? '',
   );
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
 
-  const initialName = project.name;
   const initialDescription = project.description ?? '';
   const initialObjective = project.business_objective ?? '';
   const initialTeamSize = project.expected_team_size?.toString() ?? '';
   const isDirty =
-    name !== initialName ||
+    name !== project.name ||
     description !== initialDescription ||
     businessObjective !== initialObjective ||
     priority !== project.priority ||
     expectedTeamSize !== initialTeamSize;
 
-  const inputClass = cn(
-    'w-full rounded-md border border-border bg-surface px-3 text-sm',
-    'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
-  );
-
   const handleReset = () => {
-    setName(initialName);
+    setName(project.name);
     setDescription(initialDescription);
     setBusinessObjective(initialObjective);
     setPriority(project.priority);
     setExpectedTeamSize(initialTeamSize);
-    setError(null);
+    setErrors({});
   };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (name.trim().length === 0) {
-      setError('Project name is required.');
+    const next: Errors = {};
+    if (name.trim().length === 0) next.name = 'Project name is required.';
+    if (expectedTeamSize) {
+      const size = Number(expectedTeamSize);
+      if (!Number.isInteger(size) || size < 1 || size > 999) {
+        next.teamSize = 'Enter a whole number between 1 and 999.';
+      }
+    }
+    if (next.name || next.teamSize) {
+      setErrors(next);
+      focusFirstInvalid();
       return;
     }
-    setError(null);
+    setErrors({});
     onSubmit({
       name: name.trim(),
       description: description.trim() || null,
@@ -76,119 +88,91 @@ export function ProjectDetailsForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className='space-y-4'>
-      <div>
-        <label
-          htmlFor='detail-name'
-          className='block text-sm font-medium text-fg'
-        >
-          Project name
-        </label>
-        <input
-          id='detail-name'
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={!!error}
-          className={cn(inputClass, 'mt-1 h-10')}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor='detail-description'
-          className='block text-sm font-medium text-fg'
-        >
-          Description <span className='text-fg-muted'>(optional)</span>
-        </label>
-        <textarea
-          id='detail-description'
-          rows={3}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          className={cn(inputClass, 'mt-1 py-2')}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor='detail-objective'
-          className='block text-sm font-medium text-fg'
-        >
-          Business objective <span className='text-fg-muted'>(optional)</span>
-        </label>
-        <textarea
-          id='detail-objective'
-          rows={2}
-          value={businessObjective}
-          onChange={(event) => setBusinessObjective(event.target.value)}
-          className={cn(inputClass, 'mt-1 py-2')}
-        />
-      </div>
-
-      <div className='grid gap-4 sm:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='detail-priority'
-            className='block text-sm font-medium text-fg'
-          >
-            Priority
-          </label>
-          <select
-            id='detail-priority'
-            value={priority}
-            onChange={(event) =>
-              setPriority(event.target.value as ProjectPriority)
-            }
-            className={cn(inputClass, 'mt-1 h-10 capitalize')}
-          >
-            {PRIORITIES.map((value) => (
-              <option key={value} value={value} className='capitalize'>
-                {value}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor='detail-team-size'
-            className='block text-sm font-medium text-fg'
-          >
-            Expected team size <span className='text-fg-muted'>(optional)</span>
-          </label>
-          <input
-            id='detail-team-size'
-            type='number'
-            min={1}
-            max={999}
-            value={expectedTeamSize}
-            onChange={(event) => setExpectedTeamSize(event.target.value)}
-            className={cn(inputClass, 'mt-1 h-10')}
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className='max-w-[720px] space-y-5'
+    >
+      <Field label='Project name' required error={errors.name}>
+        {(control) => (
+          <Input
+            {...control}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
           />
-        </div>
+        )}
+      </Field>
+
+      <Field label='Description' optional>
+        {(control) => (
+          <Textarea
+            {...control}
+            rows={3}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
+      </Field>
+
+      <Field label='Business objective' optional>
+        {(control) => (
+          <Textarea
+            {...control}
+            rows={2}
+            value={businessObjective}
+            onChange={(event) => setBusinessObjective(event.target.value)}
+          />
+        )}
+      </Field>
+
+      <div className='grid gap-5 sm:grid-cols-2'>
+        <Field label='Priority'>
+          {(control) => (
+            <Select
+              {...control}
+              value={priority}
+              onChange={(event) =>
+                setPriority(event.target.value as ProjectPriority)
+              }
+            >
+              {PRIORITIES.map((value) => (
+                <option key={value} value={value}>
+                  {capitalize(value)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label='Expected team size' optional error={errors.teamSize}>
+          {(control) => (
+            <Input
+              {...control}
+              type='number'
+              inputMode='numeric'
+              value={expectedTeamSize}
+              onChange={(event) => setExpectedTeamSize(event.target.value)}
+            />
+          )}
+        </Field>
       </div>
 
-      {error ? (
-        <p role='alert' className='text-xs text-danger'>
-          {error}
-        </p>
-      ) : null}
-
-      <div className='flex items-center justify-end gap-2 border-t border-border pt-4'>
-        <button
-          type='button'
+      <div className='flex items-center justify-end gap-2 border-t border-border pt-5'>
+        <Button
+          variant='secondary'
           onClick={handleReset}
           disabled={isPending || !isDirty}
-          className='h-10 rounded-md border border-border px-4 text-sm font-medium text-fg hover:bg-surface-muted disabled:opacity-50'
         >
           Reset
-        </button>
-        <button
+        </Button>
+        <Button
           type='submit'
-          disabled={isPending || !isDirty}
-          className='h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-60'
+          variant='primary'
+          loading={isPending}
+          disabled={!isDirty}
         >
           {isPending ? 'Saving…' : 'Save details'}
-        </button>
+        </Button>
       </div>
     </form>
   );

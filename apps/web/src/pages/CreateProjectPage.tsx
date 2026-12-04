@@ -1,16 +1,15 @@
 import { PageHeader } from '@/components/shared';
-import { CreateProjectContainer } from '@/features/projects/containers/CreateProjectContainer';
+import { CreateProjectContainer } from '@/features/projects';
 
 export function CreateProjectPage() {
   return (
-    <main aria-labelledby='new-project-title'>
+    <>
       <PageHeader
-        id='new-project-title'
-        title='New Project'
+        title='New project'
         description='Name the project and set its priority. You will define dates and roles next.'
-        backTo={{ to: '/projects', label: 'Back to Projects' }}
+        backTo={{ to: '/projects', label: 'Projects' }}
       />
       <CreateProjectContainer />
-    </main>
+    </>
   );
 }

@@ -47,7 +47,10 @@ class FeedbackService:
         await self._require_project(principal, project_id)
         include_private = principal.has(Permission.FEEDBACK_VIEW_PRIVATE)
         return await self._feedback.list_for_project(
-            principal.organization_id, project_id, include_private=include_private
+            principal.organization_id,
+            project_id,
+            include_private=include_private,
+            employee_id=self._own_scope(principal),
         )
 
     async def list_for_employee(
@@ -57,6 +60,9 @@ class FeedbackService:
         Team Builder). Private feedback is only included when the caller holds
         ``feedback.view_private`` (MASTER FR-011, 28)."""
         principal.require(Permission.FEEDBACK_VIEW_SHARED)
+        own = self._own_scope(principal)
+        if own is not None and own != employee_id:
+            raise PermissionDenied("You can only view feedback addressed to you")
         include_private = principal.has(Permission.FEEDBACK_VIEW_PRIVATE)
         return await self._feedback.list_for_employee(
             principal.organization_id, employee_id, include_private=include_private
@@ -76,6 +82,9 @@ class FeedbackService:
             )
         else:
             principal.require(Permission.FEEDBACK_VIEW_SHARED)
+            own = self._own_scope(principal)
+            if own is not None and feedback.employee_id != own:
+                raise PermissionDenied("You can only view feedback addressed to you")
         return feedback
 
     async def create(
@@ -175,9 +184,13 @@ class FeedbackService:
     async def acknowledge(self, principal: Principal, feedback_id: uuid.UUID) -> Feedback:
         principal.require(Permission.FEEDBACK_ACKNOWLEDGE)
         feedback = await self._require_feedback(principal, feedback_id)
-        # An employee can only acknowledge feedback shared with them.
+        # Only the recipient can acknowledge, and only feedback shared with them.
+        # A principal with no employee identity (e.g. the demo admin) is never
+        # the recipient.
         if _is_private(feedback):
             raise PermissionDenied("Private feedback cannot be acknowledged")
+        if principal.employee_id is None or feedback.employee_id != principal.employee_id:
+            raise PermissionDenied("Only the recipient can acknowledge this feedback")
         await self._feedback.add_acknowledgement(
             FeedbackAcknowledgement(
                 organization_id=principal.organization_id,
@@ -198,7 +211,16 @@ class FeedbackService:
         # columns (updated_at) refreshed for serialization (avoids MissingGreenlet).
         return await self._require_feedback(principal, feedback.id)
 
+    @staticmethod
+    def _own_scope(principal: Principal) -> uuid.UUID | None:
+        """Callers without people.view who have an employee identity only see
+        feedback addressed to themselves (MASTER 10.5)."""
+        if principal.has(Permission.PEOPLE_VIEW):
+            return None
+        return principal.employee_id
+
     async def _require_project(self, principal: Principal, project_id: uuid.UUID) -> None:
+        principal.require_project_visible(project_id)
         project = await self._projects.get(principal.organization_id, project_id)
         if project is None:
             raise NotFound("Project not found")

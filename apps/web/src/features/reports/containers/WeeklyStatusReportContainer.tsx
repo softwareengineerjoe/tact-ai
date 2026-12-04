@@ -13,7 +13,7 @@ interface WeeklyStatusReportContainerProps {
 
 /**
  * Owns the weekly status report lifecycle and renders the standard
- * loading / forbidden / error / empty / success states (MASTER FR-017).
+ * loading / forbidden / error / empty / success states .
  */
 export function WeeklyStatusReportContainer({
   projectId,
@@ -22,9 +22,7 @@ export function WeeklyStatusReportContainer({
     useWeeklyStatusReport(projectId);
 
   if (isPending) {
-    return (
-      <LoadingState label='Generating the report' variant='skeleton' rows={5} />
-    );
+    return <LoadingState label='Generating the report' variant='detail' />;
   }
   if (isError && error.status === 403) {
     return <ForbiddenState requiredPermissions={['reports.view']} />;
@@ -37,6 +35,11 @@ export function WeeklyStatusReportContainer({
       <EmptyState
         title='Nothing to report yet'
         description='Add roles and tickets to this project to generate a status report.'
+        action={{
+          label: 'Set up roles',
+          to: `/projects/${projectId}/setup`,
+          permission: 'projects.edit',
+        }}
       />
     );
   }

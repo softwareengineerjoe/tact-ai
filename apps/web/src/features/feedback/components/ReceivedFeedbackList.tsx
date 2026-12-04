@@ -1,17 +1,12 @@
 import { FeedbackVisibilityBadge } from './FeedbackVisibilityBadge';
 import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_STATUS_LABELS } from '../utils';
+import { MetaItem, MetaRow } from '@/components/ui';
+import { Card } from '@/components/ui/Card';
 import type { Feedback } from '@/features/feedback/types';
+import { formatDate } from '@/utils/formatDate';
 
 interface ReceivedFeedbackListProps {
   items: readonly Feedback[];
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
 }
 
 /**
@@ -25,21 +20,16 @@ export function ReceivedFeedbackList({ items }: ReceivedFeedbackListProps) {
     <ul className='space-y-3'>
       {items.map((feedback) => (
         <li key={feedback.id}>
-          <article className='rounded-lg border border-border bg-surface p-3 shadow-xs'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <span className='text-xs font-medium text-fg-muted'>
+          <Card as='article' padding='none' className='flex flex-col gap-2 p-4 shadow-xs'>
+            <p className='whitespace-pre-wrap text-body text-fg-body'>{feedback.body}</p>
+            <MetaRow end={<FeedbackVisibilityBadge visibility={feedback.visibility} />}>
+              <MetaItem chip label='Category'>
                 {FEEDBACK_CATEGORY_LABELS[feedback.category]}
-              </span>
-              <FeedbackVisibilityBadge visibility={feedback.visibility} />
-            </div>
-            <p className='mt-2 whitespace-pre-wrap text-sm text-fg-body'>
-              {feedback.body}
-            </p>
-            <p className='mt-2 text-xs text-fg-muted'>
-              {FEEDBACK_STATUS_LABELS[feedback.status]} ·{' '}
-              {formatDate(feedback.created_at)}
-            </p>
-          </article>
+              </MetaItem>
+              <MetaItem label='Status'>{FEEDBACK_STATUS_LABELS[feedback.status]}</MetaItem>
+              <MetaItem label='Date'>{formatDate(feedback.created_at)}</MetaItem>
+            </MetaRow>
+          </Card>
         </li>
       ))}
     </ul>

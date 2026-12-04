@@ -6,28 +6,24 @@ import {
   LoadingState,
   toast,
 } from '@/components/shared';
+import { useHasPermission } from '@/hooks/usePermissions';
+import { cn } from '@/utils/cn';
 import { useMarkNotificationRead } from '../api/useMarkNotificationRead';
 import { useNotifications } from '../api/useNotifications';
 import { NotificationListView } from '../components/NotificationListView';
+import { canOpenNotificationLink } from '../utils';
 
 /**
  * Owns the notifications lifecycle: loading / error / empty / success plus the
- * mark-read mutation with visible success/error feedback (MASTER FR-018).
+ * mark-read mutation with visible success/error feedback (MASTER FR-018). The
+ * All/Unread toolbar stays mounted while the list reloads.
  */
 export function NotificationListContainer() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const { data, isPending, isError, error, refetch } =
     useNotifications(unreadOnly);
   const markRead = useMarkNotificationRead();
-
-  if (isPending) {
-    return (
-      <LoadingState label='Loading notifications' variant='skeleton' rows={5} />
-    );
-  }
-  if (isError) {
-    return <ErrorState error={error} onRetry={refetch} />;
-  }
+  const has = useHasPermission();
 
   const handleMarkRead = (id: string) => {
     markRead.mutate(id, {
@@ -38,25 +34,33 @@ export function NotificationListContainer() {
 
   return (
     <div className='space-y-4'>
-      <div className='flex items-center justify-between gap-3'>
-        <p className='text-sm text-fg-muted'>
-          {data.unread_count} unread of {data.total}
-        </p>
-        <div className='flex items-center gap-2'>
-          <FilterButton
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div
+          role='group'
+          aria-label='Show notifications'
+          className='inline-flex rounded-md bg-surface-muted p-0.5'
+        >
+          <Segment
             label='All'
             isActive={!unreadOnly}
             onClick={() => setUnreadOnly(false)}
           />
-          <FilterButton
+          <Segment
             label='Unread'
             isActive={unreadOnly}
             onClick={() => setUnreadOnly(true)}
           />
         </div>
+        <p role='status' className='text-caption text-fg-muted'>
+          {data ? `${data.unread_count} unread of ${data.total}` : ''}
+        </p>
       </div>
 
-      {data.items.length === 0 ? (
+      {isPending ? (
+        <LoadingState label='Loading notifications' variant='cards' />
+      ) : isError ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : data.items.length === 0 ? (
         <EmptyState
           title={
             unreadOnly ? 'No unread notifications' : 'No notifications yet'
@@ -68,13 +72,14 @@ export function NotificationListContainer() {
           notifications={data.items}
           onMarkRead={handleMarkRead}
           pendingId={markRead.isPending ? markRead.variables : undefined}
+          canOpenLink={(link) => canOpenNotificationLink(link, has)}
         />
       )}
     </div>
   );
 }
 
-function FilterButton({
+function Segment({
   label,
   isActive,
   onClick,
@@ -88,11 +93,12 @@ function FilterButton({
       type='button'
       onClick={onClick}
       aria-pressed={isActive}
-      className={
+      className={cn(
+        'h-9 rounded-sm px-4 text-label transition-colors max-md:h-10',
         isActive
-          ? 'rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-          : 'rounded-md border border-border px-3 py-1.5 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted'
-      }
+          ? 'bg-surface text-fg shadow-xs'
+          : 'text-fg-muted hover:text-fg',
+      )}
     >
       {label}
     </button>

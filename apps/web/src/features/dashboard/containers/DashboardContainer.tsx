@@ -16,7 +16,7 @@ export function DashboardContainer() {
 
   if (isPending) {
     return (
-      <LoadingState label='Loading the overview' variant='skeleton' rows={6} />
+      <LoadingState label='Loading the overview' variant='stat-grid' />
     );
   }
   if (isError && error.status === 403) {

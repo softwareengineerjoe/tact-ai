@@ -1,4 +1,5 @@
-import { cn } from '@/utils/cn';
+import { LockIcon } from '@/components/icons';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import type { FeedbackVisibility } from '@/features/feedback/types';
 import { FEEDBACK_VISIBILITY_LABELS } from '../utils';
 
@@ -7,29 +8,26 @@ interface FeedbackVisibilityBadgeProps {
   className?: string;
 }
 
-const TONE: Record<FeedbackVisibility, string> = {
-  manager_only: 'bg-[#FBF3E0] text-warning',
-  manager_and_employee: 'bg-primary-subtle text-primary',
-  project_leadership: 'bg-surface-muted text-fg-body',
-  hr_partner: 'bg-surface-muted text-fg-body',
+const TONE: Record<FeedbackVisibility, BadgeTone> = {
+  manager_only: 'warning',
+  manager_and_employee: 'success',
+  project_leadership: 'neutral',
+  hr_partner: 'neutral',
 };
 
-/** Visibility pill — pairs an icon/label, never color alone. */
+/** Visibility pill: pairs an icon/dot with the label, never colour alone. */
 export function FeedbackVisibilityBadge({
   visibility,
   className,
 }: FeedbackVisibilityBadgeProps) {
   const isPrivate = visibility === 'manager_only';
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        TONE[visibility],
-        className,
-      )}
+    <Badge
+      tone={TONE[visibility]}
+      className={className}
+      icon={isPrivate ? <LockIcon className='h-3.5 w-3.5' strokeWidth={2} /> : undefined}
     >
-      <span aria-hidden>{isPrivate ? '🔒' : '•'}</span>
       {FEEDBACK_VISIBILITY_LABELS[visibility]}
-    </span>
+    </Badge>
   );
 }

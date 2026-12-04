@@ -1,12 +1,12 @@
-import { PageHeader } from '@/components/shared';
-import { ShieldIcon } from '@/components/icons';
+import { getActiveDemoRole, getDemoRoleLabel } from '@/app/auth/demoRole';
+import { CheckIcon, XIcon } from '@/components/icons';
+import { Badge, Card } from '@/components/ui';
 
 /**
  * Read-only reference explaining each role, its purpose, and what it can do.
- * Content mirrors the demo role catalog (backend security/demo_roles.py) so
- * teams can see, at a glance, how responsibilities differ — and judge whether
- * the role set is too complex for a simple app. Static by design: role and
- * permission definitions are configuration, so no data fetching is needed.
+ * Content mirrors the demo role catalog (backend security/demo_roles.py).
+ * Static by design: role and permission definitions are configuration, so no
+ * data fetching is needed. Rendered by the About page ("Roles" tab).
  */
 
 interface RoleInfo {
@@ -97,74 +97,83 @@ const ROLES: readonly RoleInfo[] = [
   },
 ];
 
-function RoleCard({ role }: { role: RoleInfo }) {
+function RoleCard({ role, current }: { role: RoleInfo; current: boolean }) {
   return (
-    <article className='rounded-lg border border-border bg-surface p-6 shadow-xs'>
-      <div className='flex flex-wrap items-baseline justify-between gap-2'>
-        <h2 className='text-lg font-semibold text-fg'>{role.name}</h2>
-        <span className='rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-fg-muted'>
+    <Card as='article' padding='lg' selected={current}>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <h3 className='text-h2 text-fg'>{role.name}</h3>
+          {current ? <Badge tone='success'>You are viewing as this role</Badge> : null}
+        </div>
+        <span className='text-caption font-normal text-fg-muted'>
           {role.audience}
         </span>
       </div>
-      <p className='mt-2 text-sm text-fg-body'>{role.summary}</p>
+      <p className='mt-2 text-body text-fg-body'>{role.summary}</p>
       <div className='mt-4 grid gap-4 sm:grid-cols-2'>
         <div>
-          <h3 className='text-xs font-semibold uppercase tracking-wide text-success'>
-            Can do
-          </h3>
-          <ul className='mt-2 space-y-1 text-sm text-fg-body'>
+          <h4 className='text-overline uppercase text-success'>Can do</h4>
+          <ul className='mt-2 space-y-1.5 text-body text-fg-body'>
             {role.canDo.map((item) => (
               <li key={item} className='flex gap-2'>
-                <span aria-hidden className='text-success'>
-                  ✓
-                </span>
+                <CheckIcon
+                  className='mt-0.5 h-4 w-4 shrink-0 text-success'
+                  aria-hidden
+                />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          <h3 className='text-xs font-semibold uppercase tracking-wide text-fg-muted'>
-            Cannot do
-          </h3>
-          <ul className='mt-2 space-y-1 text-sm text-fg-muted'>
+          <h4 className='text-overline uppercase text-fg-muted'>Cannot do</h4>
+          <ul className='mt-2 space-y-1.5 text-body text-fg-muted'>
             {role.cannotDo.map((item) => (
               <li key={item} className='flex gap-2'>
-                <span aria-hidden>—</span>
+                <XIcon
+                  className='mt-0.5 h-4 w-4 shrink-0 text-fg-subtle'
+                  aria-hidden
+                />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
-    </article>
+    </Card>
   );
 }
 
-export function RolesReferencePage() {
+/** Body of the "Roles" tab on the About page. */
+export function RolesReference() {
+  const currentLabel = getDemoRoleLabel(getActiveDemoRole());
   return (
-    <main aria-labelledby='roles-title'>
-      <PageHeader
-        id='roles-title'
-        eyebrow='Access model'
-        icon={<ShieldIcon className='h-5 w-5' />}
-        title='Roles & what they can do'
-        description='The five roles used in TACT AI, from most to least access. Use this to decide who needs which access — and whether the set can be simpler.'
-      />
-      <div className='space-y-4'>
+    <section aria-labelledby='roles-title' className='pt-6'>
+      <h2 id='roles-title' className='text-h2 text-fg'>
+        The five roles in this demo and what each can do
+      </h2>
+      <p className='mt-1 text-body text-fg-muted'>
+        Listed from most to least access. Switch roles from the top bar to see
+        the difference.
+      </p>
+      <div className='mt-4 space-y-4'>
         {ROLES.map((role) => (
-          <RoleCard key={role.name} role={role} />
+          <RoleCard
+            key={role.name}
+            role={role}
+            current={role.name === currentLabel}
+          />
         ))}
       </div>
-      <aside className='mt-8 rounded-lg border border-border bg-surface-muted p-5 text-sm text-fg-body'>
-        <h2 className='text-sm font-semibold text-fg'>How access is decided</h2>
-        <p className='mt-2'>
+      <Card as='aside' padding='lg' className='mt-6 bg-surface-muted'>
+        <h3 className='text-h3 text-fg'>How access is decided</h3>
+        <p className='mt-2 text-body text-fg-body'>
           Each role is just a bundle of fine-grained permissions (for example
           &ldquo;create projects&rdquo; or &ldquo;view private feedback&rdquo;).
           The backend always enforces them, and the AI assistant can never do
           more than the person using it.
         </p>
-      </aside>
-    </main>
+      </Card>
+    </section>
   );
 }

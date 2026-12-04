@@ -15,215 +15,155 @@ export interface TourStep {
   permission?: Permission;
 }
 
-/**
- * The full guided tour. Steps walk the demo through every feature and the key
- * transactions behind each one, in the natural order of the main user journey
- * (MASTER section 9). Steps are permission-filtered at runtime so each demo
- * role only sees what it can actually do.
- */
-export const TOUR_STEPS: readonly TourStep[] = [
-  {
-    id: 'welcome',
-    title: 'Welcome to TACT AI 👋',
-    body: "This quick tour shows how to build and run a project team end to end — projects, people, capacity, team building, tickets, feedback, reports, and the AI assistant. Use Next and Back to move through it, or Skip anytime. Let's go.",
-    placement: 'center',
-  },
-  {
-    id: 'sidebar',
-    title: 'Your navigation rail',
-    body: 'Everything lives here on the left. The icons only show what your current role is allowed to see — permissions are enforced by the backend, so the menu adapts to who you are.',
-    route: '/notifications',
-    target: 'nav-rail',
-    placement: 'right',
-  },
-  {
-    id: 'dashboard',
-    title: 'Manager dashboard',
-    body: 'Your command center: active projects, projects at risk, available vs. overallocated people, open and blocked tickets, staffing gaps, and pending work — all in one glance.',
-    route: '/dashboard',
-    target: 'nav:/dashboard',
-    placement: 'right',
-    permission: 'reports.view',
-  },
-  {
-    id: 'assistant',
-    title: 'Ask the AI assistant',
-    body: 'Tia answers questions using only the data your role can see — “Who is available for a backend role?”, “Why was Maria recommended?”, “Which tickets are blocked?”. For anything that changes data, it prepares a proposal a human approves first.',
-    route: '/assistant',
-    target: 'nav:/assistant',
-    placement: 'right',
-    permission: 'assistant.use',
-  },
-  {
-    id: 'assistant-panel',
-    title: 'The assistant follows you',
-    body: 'Ask Tia from any screen using this button — a side panel slides in so you never lose your place while you work.',
-    route: '/notifications',
-    target: 'assistant-button',
-    placement: 'bottom',
-    permission: 'assistant.use',
-  },
-  {
-    id: 'projects',
-    title: 'Projects',
-    body: 'Create a project, then define its objective, dates, priority, and manager. A project moves through Draft → Staffing → Active and can’t go active without a manager, dates, a role requirement, and at least one confirmed member.',
-    route: '/projects',
-    target: 'nav:/projects',
-    placement: 'right',
-    permission: 'projects.view',
-  },
-  {
-    id: 'create-project',
-    title: 'Transaction: create a project',
-    body: 'Use “New project” to launch the wizard. You’ll capture the basics, then add role requirements — headcount, required and preferred skills, allocation %, and dates for each role.',
-    route: '/projects',
-    target: 'nav:/projects',
-    placement: 'right',
-    permission: 'projects.create',
-  },
-  {
-    id: 'team-builder',
-    title: 'Transaction: build the team',
-    body: 'Open a project’s Team Builder to compare candidates by Project Fit Score — a deterministic score from skill coverage, availability, experience, and time-zone fit. The AI only explains it. You then Reserve and Assign people to fill each role.',
-    route: '/projects',
-    target: 'nav:/projects',
-    placement: 'right',
-    permission: 'team.recommend',
-  },
-  {
-    id: 'assignment-approval',
-    title: 'Transaction: approve assignments',
-    body: 'Assignments follow Recommended → Reserved → Pending → Confirmed. You’ll be warned before confirming anyone over capacity, and overallocation needs an explicit override reason. The manager always makes the final call.',
-    route: '/projects',
-    target: 'nav:/projects',
-    placement: 'right',
-    permission: 'team.assign',
-  },
-  {
-    id: 'tickets',
-    title: 'Tickets & progress',
-    body: 'Track work on the native board across Backlog → Ready → In Progress → In Review → Done, with blockers and reviewers. Transition tickets, record blockers, and watch progress and Green/Amber/Red health roll up automatically.',
-    route: '/tickets',
-    target: 'nav:/tickets',
-    placement: 'right',
-    permission: 'tickets.view',
-  },
-  {
-    id: 'people',
-    title: 'People directory',
-    body: 'Search employees by skill, proficiency, availability, and remaining capacity. Missing or stale data is flagged so you never treat “unknown” availability as free.',
-    route: '/people',
-    target: 'nav:/people',
-    placement: 'right',
-    permission: 'people.view',
-  },
-  {
-    id: 'employee-profile',
-    title: 'Profiles, capacity & feedback',
-    body: 'Open a person to see their skills, current workload, assigned projects, and factual contribution info. Managers can record project feedback with a visibility setting — private feedback stays private and never affects recommendation scores.',
-    route: '/people',
-    target: 'nav:/people',
-    placement: 'right',
-    permission: 'people.view',
-  },
-  {
-    id: 'reports',
-    title: 'Reports',
-    body: 'Generate a weekly status report, team composition, capacity, staffing-gap, and closure reports from a project’s Reports tab — manually or by asking the assistant.',
-    route: '/projects',
-    target: 'nav:/projects',
-    placement: 'right',
-    permission: 'reports.view',
-  },
-  {
-    id: 'notifications',
-    title: 'Notifications',
-    body: 'In-app alerts for new assignments, blocked or due tickets, review requests, capacity conflicts, and unfilled roles. Filter to unread and mark items as read as you clear them.',
-    route: '/notifications',
-    target: 'nav:/notifications',
-    placement: 'right',
-  },
-  {
-    id: 'imports',
-    title: 'Transaction: import people',
-    body: 'Bulk-load employees from a CSV. Each import runs as a job and shows exactly which rows succeeded and which need fixing before you commit.',
-    route: '/imports',
-    target: 'nav:/imports',
-    placement: 'right',
-    permission: 'people.edit',
-  },
-  {
-    id: 'command-palette',
-    title: 'Jump anywhere fast',
-    body: 'Press ⌘K (or click here) to open the command palette and jump to any screen instantly — great once you know your way around.',
-    target: 'command-palette',
-    placement: 'bottom',
-  },
-  {
-    id: 'roles',
-    title: 'Roles & access model',
-    body: 'This reference shows how permissions map to roles. The whole app — menus, actions, and even individual fields — respects these rules on the backend.',
-    route: '/admin/roles',
-    target: 'nav:/admin/roles',
-    placement: 'right',
-    permission: 'roles.manage',
-  },
-  {
-    id: 'role-selector',
-    title: 'Switch personas',
-    body: 'Change the demo role here to instantly see the app from another point of view — watch the menu, actions, and data access change to match that role’s permissions.',
-    target: 'role-selector',
-    placement: 'bottom',
-  },
-  {
-    id: 'finish',
-    title: 'You’re ready 🎉',
-    body: 'That’s the full workflow: create a project, define needs, build and approve a team, run tickets, give feedback, report, and ask the assistant. Explore freely — you can relaunch this tour anytime from “Take a tour” in the top bar.',
-    placement: 'center',
-  },
-];
-
-/**
- * Per-role framing for the tour's welcome step. Each entry is a short summary of
- * what that role can actually do, so the visitor immediately understands the
- * persona they're exploring. Keyed by the demo role key in demoRole.ts; falls
- * back to `default` for any unknown role.
- */
-export const ROLE_TOUR_INTROS: Record<string, string> = {
-  organization_admin:
-    'you have the widest access: manage the organization, users, roles, and integrations, and oversee every project, person, ticket, and report. This tour walks the full end-to-end workflow — notice this is the only role that sees everything.',
-  resource_manager:
-    'you own the people side: maintain the employee directory, skills, and availability, then staff projects and resolve capacity conflicts. You build and approve teams and import people — but you won’t manage the ticket board or edit project scope. Watch how the tour focuses on discovery, capacity, and staffing.',
-  project_manager:
-    'you run projects end to end: define role requirements, build and approve the team, assign and track tickets, record feedback, and generate reports. Unlike a Resource Manager, you own the ticket board and reporting — but you don’t bulk-import people. The tour follows that project-owner journey.',
-  executive_viewer:
-    'you get a read-only overview: project health, capacity summaries, staffing progress, and reports across the portfolio. You can’t create projects, staff teams, or manage tickets — so this tour is short and focused on the dashboards and insights you can explore.',
-  team_member:
-    'you focus on your own work: your assigned projects and tickets, your availability, and the feedback shared with you. You won’t see staffing, the people directory, or private feedback — so this tour highlights just your workspace and the AI assistant.',
-  default:
-    "here's how TACT AI helps you build and run a project team end to end — the tour only shows the features your role can actually use.",
-};
-
-/**
- * Build the role-aware welcome step. It opens with "As a {role}, ..." so the
- * visitor always knows which persona they're currently exploring.
- */
-export function buildWelcomeStep(roleKey: string | null, roleLabel: string): TourStep {
-  const summary = ROLE_TOUR_INTROS[roleKey ?? 'default'] ?? ROLE_TOUR_INTROS.default;
-  return {
-    id: 'welcome',
-    title: `Welcome, ${roleLabel} 👋`,
-    body: `As a ${roleLabel}, ${summary} Use Next and Back to move through it, or Skip anytime.`,
-    placement: 'center',
-  };
+/** "a Project Manager", "an Executive Viewer". */
+export function withArticle(label: string): string {
+  return /^[aeiou]/i.test(label) ? `an ${label}` : `a ${label}`;
 }
 
-/** Build the role-aware closing step, reminding the visitor of their persona. */
-export function buildFinishStep(roleLabel: string): TourStep {
-  return {
-    id: 'finish',
-    title: 'You’re ready 🎉',
-    body: `That’s the workflow available to you as a ${roleLabel}. Explore freely — switch personas anytime with the role selector, or relaunch this tour from “Take a tour” in the top bar.`,
-    placement: 'center',
-  };
+/**
+ * What each role's tour says, in at most five steps: who you are, your home
+ * page, your one key task, Ask Tia, and switching role. Add the Team Member
+ * "My work" step here when that page exists.
+ */
+interface RoleTour {
+  /** Two sentences: what you can do, what is hidden. */
+  intro: string;
+  home: Pick<TourStep, 'title' | 'body' | 'route' | 'target'>;
+  /** The key task; omitted when it is the same page as home. */
+  task?: Pick<TourStep, 'title' | 'body' | 'route' | 'target'>;
+}
+
+const DASHBOARD_HOME = {
+  route: '/dashboard',
+  target: 'nav:/dashboard',
+} as const;
+
+const PROJECTS_TASK = {
+  route: '/projects',
+  target: 'nav:/projects',
+} as const;
+
+const ROLE_TOURS: Record<string, RoleTour> = {
+  organization_admin: {
+    intro:
+      'you can see and do everything: every project, person, ticket, and report. Other roles see less, and you can switch to compare.',
+    home: {
+      ...DASHBOARD_HOME,
+      title: 'Your home: the dashboard',
+      body: 'Start here to see what needs attention across all projects. Each tile opens the matching list.',
+    },
+    task: {
+      ...PROJECTS_TASK,
+      title: 'Staff a project',
+      body: 'Open a project and use its Team tab to compare candidates by Project Fit Score, then assign people to its roles. You always make the final call.',
+    },
+  },
+  resource_manager: {
+    intro:
+      'you own people and staffing: find who is available and assign them to project roles. You can read projects and reports, but you cannot edit projects or manage tickets.',
+    home: {
+      ...DASHBOARD_HOME,
+      title: 'Your home: the dashboard',
+      body: 'See capacity, who is overallocated, and which projects still need people.',
+    },
+    task: {
+      route: '/people',
+      target: 'nav:/people',
+      title: 'Find the right people',
+      body: 'Browse the directory, open a person to see their workload, then staff a project from its Team tab.',
+    },
+  },
+  project_manager: {
+    intro:
+      'you run projects end to end: plan the roles, build and approve the team, track tickets, and give feedback. You cannot edit the employee directory.',
+    home: {
+      ...DASHBOARD_HOME,
+      title: 'Your home: the dashboard',
+      body: 'See which of your projects need attention, then open one to act on it.',
+    },
+    task: {
+      ...PROJECTS_TASK,
+      title: 'Build a project team',
+      body: 'Open a project and use its Team tab to compare candidates by Project Fit Score, then reserve and assign people. From the project you can also open its tickets, feedback, and report.',
+    },
+  },
+  executive_viewer: {
+    intro:
+      'you get a read-only view of the portfolio: project status, capacity, and reports. You cannot create or change anything, which keeps this tour short.',
+    home: {
+      ...DASHBOARD_HOME,
+      title: 'Your home: the dashboard',
+      body: 'A portfolio snapshot: which projects are healthy, which are at risk, and how much capacity is free.',
+    },
+    task: {
+      ...PROJECTS_TASK,
+      title: 'Read a status report',
+      body: 'Open a project and choose its Report tab for progress, health, risks, and highlights this week.',
+    },
+  },
+  team_member: {
+    intro:
+      'you focus on your own work: your assigned projects, your tickets, and feedback shared with you. Staffing, the people directory, and private feedback are hidden from this role.',
+    home: {
+      route: '/my-work',
+      target: 'nav:/my-work',
+      title: 'Your home: My work',
+      body: 'Your open tickets, deadlines, assigned projects, and feedback shared with you, all in one place.',
+    },
+    task: {
+      route: '/tickets',
+      target: 'nav:/tickets',
+      title: 'Your tickets',
+      body: 'Tickets are filtered to the ones assigned to you. Untick "Assigned to me" to see everything on your projects.',
+    },
+  },
+};
+
+const FALLBACK_TOUR: RoleTour = {
+  intro:
+    'here is a short look at what your role can do. Pages your role cannot open are hidden.',
+  home: {
+    route: '/',
+    target: 'nav-rail',
+    title: 'Your home',
+    body: 'Everything your role can open is listed in the sidebar.',
+  },
+};
+
+/** The role-specific tour (at most five steps). */
+export function buildTourSteps(
+  roleKey: string | null,
+  roleLabel: string,
+): TourStep[] {
+  const tour = (roleKey && ROLE_TOURS[roleKey]) || FALLBACK_TOUR;
+  const steps: TourStep[] = [
+    {
+      id: 'intro',
+      title: `Welcome, ${roleLabel}`,
+      body: `As ${withArticle(roleLabel)}, ${tour.intro}`,
+      placement: 'center',
+    },
+    { id: 'home', placement: 'right', ...tour.home },
+  ];
+  if (tour.task) {
+    steps.push({ id: 'task', placement: 'right', ...tour.task });
+  }
+  steps.push(
+    {
+      id: 'assistant',
+      title: 'Ask Tia from anywhere',
+      body: 'Tia answers using only what your role can see. For anything that changes data, Tia prepares a proposal that a person approves first.',
+      target: 'assistant-button',
+      placement: 'bottom',
+      permission: 'assistant.use',
+    },
+    {
+      id: 'switch-role',
+      title: 'Switch role to compare',
+      body: 'Use this menu to see the same demo as another role. Pages and actions change to match what that role is allowed to do.',
+      target: 'role-selector',
+      placement: 'bottom',
+    },
+  );
+  return steps;
 }

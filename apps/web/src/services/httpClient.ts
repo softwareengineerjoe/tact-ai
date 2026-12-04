@@ -5,7 +5,7 @@ import { DEMO_ROLE_HEADER, getActiveDemoRole } from '@/app/auth/demoRole';
 // Build-time API origin. Empty in local dev so the Vite proxy handles `/api`.
 // In production it points at the deployed backend, e.g. https://<app>.azurecontainerapps.io
 const API_ORIGIN = import.meta.env.VITE_API_BASE ?? '';
-const API_BASE = `${API_ORIGIN}/api/v1`;
+export const API_BASE = `${API_ORIGIN}/api/v1`;
 
 export interface ApiError extends Error {
   status: number;
@@ -94,4 +94,23 @@ export async function requestVoid(
     },
   });
   if (!response.ok) throw await toApiError(response);
+}
+
+/** GET a binary/text download. Returns the Blob and the server-suggested filename. */
+export async function requestBlob(
+  path: string,
+  init?: RequestInit,
+): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      'X-Correlation-Id': crypto.randomUUID(),
+      ...demoRoleHeaders(),
+      ...init?.headers,
+    },
+  });
+  if (!response.ok) throw await toApiError(response);
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob: await response.blob(), filename: match?.[1] ?? null };
 }

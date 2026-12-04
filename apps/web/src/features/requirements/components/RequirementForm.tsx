@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { cn } from '@/utils/cn';
+import { Button } from '@/components/ui/Button';
+import { Field, Input, Textarea } from '@/components/ui/Field';
+import { useFocusFirstInvalid } from '@/features/projects';
 import {
   RequirementFormSchema,
   type RequirementFormValues,
@@ -26,7 +28,11 @@ const EMPTY: RequirementFormValues = {
 
 type FieldErrors = Partial<Record<keyof RequirementFormValues, string>>;
 
-/** Controlled form to create or edit a project role requirement. */
+/**
+ * Create or edit a role requirement. Number fields keep their raw text so a
+ * cleared field is reported instead of silently becoming 0. Validates on
+ * submit and focuses the first invalid field.
+ */
 export function RequirementForm({
   initialValues,
   submitLabel,
@@ -34,19 +40,30 @@ export function RequirementForm({
   onSubmit,
   onCancel,
 }: RequirementFormProps) {
-  const [values, setValues] = useState<RequirementFormValues>(
-    initialValues ?? EMPTY,
-  );
+  const start = initialValues ?? EMPTY;
+  const [roleName, setRoleName] = useState(start.roleName);
+  const [headcount, setHeadcount] = useState(String(start.headcount));
+  const [allocation, setAllocation] = useState(String(start.allocationPercent));
+  const [description, setDescription] = useState(start.description ?? '');
+  const [requiredSkills, setRequiredSkills] = useState(start.requiredSkills);
+  const [preferredSkills, setPreferredSkills] = useState(start.preferredSkills);
   const [errors, setErrors] = useState<FieldErrors>({});
-
-  const update = <K extends keyof RequirementFormValues>(
-    key: K,
-    value: RequirementFormValues[K],
-  ) => setValues((prev) => ({ ...prev, [key]: value }));
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid({
+    focusOnMount: true,
+  });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const result = RequirementFormSchema.safeParse(values);
+    const result = RequirementFormSchema.safeParse({
+      roleName,
+      // An empty box must not coerce to 0.
+      headcount: headcount.trim() === '' ? Number.NaN : Number(headcount),
+      allocationPercent:
+        allocation.trim() === '' ? Number.NaN : Number(allocation),
+      description,
+      requiredSkills,
+      preferredSkills,
+    });
     if (!result.success) {
       const nextErrors: FieldErrors = {};
       for (const issue of result.error.issues) {
@@ -54,149 +71,92 @@ export function RequirementForm({
         nextErrors[key] ??= issue.message;
       }
       setErrors(nextErrors);
+      focusFirstInvalid();
       return;
     }
     setErrors({});
     onSubmit(result.data);
   };
 
-  const inputClass = cn(
-    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm',
-    'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
-  );
-
   return (
-    <form onSubmit={handleSubmit} noValidate className='space-y-4'>
-      <div>
-        <label
-          htmlFor='role-name'
-          className='block text-sm font-medium text-fg'
-        >
-          Role name
-        </label>
-        <input
-          id='role-name'
-          value={values.roleName}
-          onChange={(event) => update('roleName', event.target.value)}
-          aria-invalid={!!errors.roleName}
-          aria-describedby={errors.roleName ? 'role-name-error' : undefined}
-          className={cn(inputClass, 'mt-1')}
-        />
-        {errors.roleName ? (
-          <p
-            id='role-name-error'
-            role='alert'
-            className='mt-1 text-xs text-danger'
-          >
-            {errors.roleName}
-          </p>
-        ) : null}
-      </div>
-
-      <div className='grid grid-cols-2 gap-4'>
-        <div>
-          <label
-            htmlFor='headcount'
-            className='block text-sm font-medium text-fg'
-          >
-            Headcount
-          </label>
-          <input
-            id='headcount'
-            type='number'
-            min={1}
-            max={99}
-            value={values.headcount}
-            onChange={(event) =>
-              update('headcount', Number(event.target.value))
-            }
-            aria-invalid={!!errors.headcount}
-            className={cn(inputClass, 'mt-1')}
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className='max-w-[720px] space-y-5'
+    >
+      <Field label='Role name' required error={errors.roleName}>
+        {(control) => (
+          <Input
+            {...control}
+            value={roleName}
+            onChange={(event) => setRoleName(event.target.value)}
           />
-          {errors.headcount ? (
-            <p role='alert' className='mt-1 text-xs text-danger'>
-              {errors.headcount}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <label
-            htmlFor='allocation'
-            className='block text-sm font-medium text-fg'
-          >
-            Allocation %
-          </label>
-          <input
-            id='allocation'
-            type='number'
-            min={0}
-            max={100}
-            value={values.allocationPercent}
-            onChange={(event) =>
-              update('allocationPercent', Number(event.target.value))
-            }
-            aria-invalid={!!errors.allocationPercent}
-            className={cn(inputClass, 'mt-1')}
-          />
-          {errors.allocationPercent ? (
-            <p role='alert' className='mt-1 text-xs text-danger'>
-              {errors.allocationPercent}
-            </p>
-          ) : null}
-        </div>
-      </div>
+        )}
+      </Field>
 
-      <SkillChipsInput
-        id='required-skills'
-        label='Required skills'
-        skills={values.requiredSkills}
-        onChange={(skills) => update('requiredSkills', skills)}
-      />
-
-      <SkillChipsInput
-        id='preferred-skills'
-        label='Preferred skills'
-        skills={values.preferredSkills}
-        onChange={(skills) => update('preferredSkills', skills)}
-      />
-
-      <div>
-        <label
-          htmlFor='description'
-          className='block text-sm font-medium text-fg'
-        >
-          Description <span className='text-fg-muted'>(optional)</span>
-        </label>
-        <textarea
-          id='description'
-          rows={2}
-          value={values.description ?? ''}
-          onChange={(event) => update('description', event.target.value)}
-          className={cn(
-            'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm',
-            'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
+      <div className='grid gap-5 sm:grid-cols-2'>
+        <Field label='Headcount' required error={errors.headcount}>
+          {(control) => (
+            <Input
+              {...control}
+              type='number'
+              inputMode='numeric'
+              value={headcount}
+              onChange={(event) => setHeadcount(event.target.value)}
+            />
           )}
-        />
+        </Field>
+        <Field
+          label='Allocation (%)'
+          required
+          error={errors.allocationPercent}
+          hint='Share of each person’s time this role needs.'
+        >
+          {(control) => (
+            <Input
+              {...control}
+              type='number'
+              inputMode='numeric'
+              value={allocation}
+              onChange={(event) => setAllocation(event.target.value)}
+            />
+          )}
+        </Field>
       </div>
 
-      <div className='flex items-center gap-2'>
-        <button
-          type='submit'
-          disabled={isPending}
-          className='h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-60'
-        >
-          {isPending ? 'Saving…' : submitLabel}
-        </button>
+      <SkillChipsInput
+        label='Required skills'
+        skills={requiredSkills}
+        onChange={setRequiredSkills}
+      />
+
+      <SkillChipsInput
+        label='Preferred skills'
+        skills={preferredSkills}
+        onChange={setPreferredSkills}
+      />
+
+      <Field label='Description' optional error={errors.description}>
+        {(control) => (
+          <Textarea
+            {...control}
+            rows={2}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
+      </Field>
+
+      <div className='flex items-center justify-end gap-2 border-t border-border pt-5'>
         {onCancel ? (
-          <button
-            type='button'
-            onClick={onCancel}
-            disabled={isPending}
-            className='h-10 rounded-md border border-border px-4 text-sm font-medium text-fg hover:bg-surface-muted'
-          >
+          <Button variant='secondary' onClick={onCancel} disabled={isPending}>
             Cancel
-          </button>
+          </Button>
         ) : null}
+        <Button type='submit' variant='primary' loading={isPending}>
+          {isPending ? 'Saving…' : submitLabel}
+        </Button>
       </div>
     </form>
   );

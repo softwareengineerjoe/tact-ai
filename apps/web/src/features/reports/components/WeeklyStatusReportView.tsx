@@ -1,23 +1,19 @@
+import { AlertTriangleIcon, CheckIcon } from '@/components/icons';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { StatCard } from '@/components/ui/StatCard';
 import { HealthBadge, ProgressBar } from '@/features/projects';
 import type { WeeklyStatusReport } from '@/features/reports/types';
+import { formatDateTime } from '@/utils/formatDate';
 
 interface WeeklyStatusReportViewProps {
   report: WeeklyStatusReport;
 }
 
-function formatGeneratedAt(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
-
-/** Presentational deterministic weekly status report (MASTER FR-017). Pure. */
+/** Presentational weekly status report: progress, health, risks, highlights. Pure. */
 export function WeeklyStatusReportView({
   report,
 }: WeeklyStatusReportViewProps) {
   const {
-    project_name,
     summary,
     progress,
     health,
@@ -31,50 +27,56 @@ export function WeeklyStatusReportView({
   } = report;
 
   return (
-    <article className='space-y-6'>
+    <article aria-labelledby='report-title' className='space-y-6'>
       <header className='flex flex-wrap items-start justify-between gap-3'>
         <div>
-          <h2 className='text-lg font-semibold text-fg'>{project_name}</h2>
-          <p className='text-xs text-fg-muted'>
-            Weekly status • generated {formatGeneratedAt(generated_at)}
+          <h2 id='report-title' className='text-h2 text-fg'>
+            Weekly status report
+          </h2>
+          <p className='mt-0.5 text-caption text-fg-muted'>
+            Progress, health, risks, and highlights this week. Generated{' '}
+            {formatDateTime(generated_at)}.
           </p>
         </div>
         <HealthBadge status={health.status} />
       </header>
 
-      <p className='rounded-lg border border-border bg-surface p-4 text-sm text-fg-body'>
+      <Card padding='none' className='p-5 text-body-lg text-fg-body'>
         {summary}
-      </p>
+      </Card>
 
-      <section aria-labelledby='report-progress'>
-        <h3
-          id='report-progress'
-          className='mb-2 text-sm font-semibold text-fg-muted'
-        >
-          Progress
-        </h3>
+      <Card as='section' aria-labelledby='report-progress'>
+        <CardHeader id='report-progress' title='Progress' />
         <ProgressBar progress={progress} />
-      </section>
+      </Card>
 
       <section aria-labelledby='report-metrics'>
-        <h3
-          id='report-metrics'
-          className='mb-2 text-sm font-semibold text-fg-muted'
-        >
+        <h3 id='report-metrics' className='mb-3 text-h3 text-fg'>
           At a glance
         </h3>
-        <dl className='grid grid-cols-2 gap-3 md:grid-cols-4'>
-          <Metric label='Open tickets' value={tickets.open} />
-          <Metric label='Blocked' value={tickets.blocked} />
-          <Metric label='Overdue' value={tickets.overdue} />
-          <Metric
-            label='Roles filled'
-            value={`${staffing.filled_headcount}/${staffing.required_headcount}`}
+        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
+          <StatCard size='sm' label='Open tickets' value={tickets.open} />
+          <StatCard
+            size='sm'
+            label='Blocked'
+            value={tickets.blocked}
+            tone='danger'
           />
-        </dl>
+          <StatCard
+            size='sm'
+            label='Overdue'
+            value={tickets.overdue}
+            tone='danger'
+          />
+          <StatCard
+            size='sm'
+            label='Roles filled'
+            value={`${staffing.filled_headcount} of ${staffing.required_headcount}`}
+          />
+        </div>
       </section>
 
-      <div className='grid gap-6 lg:grid-cols-2'>
+      <div className='grid gap-4 lg:grid-cols-2'>
         <ReportList
           id='report-highlights'
           title='Highlights'
@@ -108,17 +110,6 @@ export function WeeklyStatusReportView({
   );
 }
 
-function Metric({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className='rounded-lg border border-border bg-surface p-3'>
-      <dt className='text-xs text-fg-muted'>{label}</dt>
-      <dd className='mt-1 text-xl font-semibold tabular-nums text-fg'>
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 function ReportList({
   id,
   title,
@@ -133,33 +124,28 @@ function ReportList({
   tone?: 'default' | 'danger';
 }) {
   return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className='mb-2 text-sm font-semibold text-fg-muted'>
-        {title}
-      </h3>
+    <Card as='section' aria-labelledby={id}>
+      <CardHeader id={id} level={3} title={title} />
       {items.length === 0 ? (
-        <p className='rounded-lg border border-border bg-surface p-4 text-sm text-fg-muted'>
-          {empty}
-        </p>
+        <p className='text-body text-fg-muted'>{empty}</p>
       ) : (
         <ul className='space-y-2'>
           {items.map((item) => (
-            <li
-              key={item}
-              className='flex items-start gap-2 rounded-lg border border-border bg-surface p-3 text-sm text-fg-body'
-            >
-              <span
-                aria-hidden
-                className={tone === 'danger' ? 'text-danger' : 'text-primary'}
-              >
-                {tone === 'danger' ? '▲' : '●'}
-              </span>
-              {item}
+            <li key={item} className='flex items-start gap-2 text-body text-fg-body'>
+              {tone === 'danger' ? (
+                <AlertTriangleIcon
+                  aria-hidden
+                  className='mt-0.5 h-4 w-4 text-danger'
+                />
+              ) : (
+                <CheckIcon aria-hidden className='mt-0.5 h-4 w-4 text-success' />
+              )}
+              <span>{item}</span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -173,20 +159,18 @@ function TicketRefList({
   tickets: WeeklyStatusReport['blocked_tickets'];
 }) {
   return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className='mb-2 text-sm font-semibold text-fg-muted'>
-        {title}
-      </h3>
-      <ul className='space-y-1'>
+    <Card as='section' aria-labelledby={id}>
+      <CardHeader id={id} level={3} title={title} />
+      <ul className='divide-y divide-border'>
         {tickets.map((ticket) => (
           <li
             key={ticket.ticket_id}
-            className='rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg-body'
+            className='py-2 text-body text-fg-body first:pt-0 last:pb-0'
           >
             {ticket.title}
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

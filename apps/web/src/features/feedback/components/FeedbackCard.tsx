@@ -1,5 +1,18 @@
-import { PermissionGate } from '@/components/shared';
+import { useSession } from '@/app/auth/useSession';
+import { CheckIcon } from '@/components/icons';
+import {
+  Avatar,
+  Button,
+  CardActionsMenu,
+  MenuItem,
+  MenuSeparator,
+  MetaItem,
+  MetaRow,
+} from '@/components/ui';
+import { Card } from '@/components/ui/Card';
+import { useHasPermission } from '@/hooks/usePermissions';
 import type { Feedback } from '@/features/feedback/types';
+import { formatDate } from '@/utils/formatDate';
 import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_STATUS_LABELS } from '../utils';
 import { FeedbackVisibilityBadge } from './FeedbackVisibilityBadge';
 
@@ -11,15 +24,11 @@ interface FeedbackCardProps {
   onDelete: (feedback: Feedback) => void;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-/** Presentational feedback entry with category, visibility, and acknowledge. */
+/**
+ * Feedback entry in the shared card language: avatar + name + visibility
+ * badge, the note, a one-line meta row, and at most one footer action
+ * (Acknowledge, recipient only). Edit/Delete live in the "..." menu.
+ */
 export function FeedbackCard({
   feedback,
   isAcknowledging,
@@ -27,67 +36,61 @@ export function FeedbackCard({
   onEdit,
   onDelete,
 }: FeedbackCardProps) {
+  const { employee } = useSession();
+  const has = useHasPermission();
+  // Only the person the feedback is about can acknowledge it.
+  const isRecipient = employee?.id === feedback.employee_id;
   const canAcknowledge =
+    isRecipient &&
+    has('feedback.acknowledge') &&
     feedback.visibility !== 'manager_only' &&
     feedback.status !== 'acknowledged' &&
     feedback.status !== 'closed';
+  const canEdit = has('feedback.edit');
+  const name = feedback.employee_name ?? 'Employee';
 
   return (
-    <article className='rounded-lg border border-border bg-surface p-4 shadow-xs'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='flex items-center gap-2'>
-          <h3 className='text-sm font-semibold text-fg'>
-            {feedback.employee_name ?? 'Employee'}
-          </h3>
-          <span className='text-xs font-medium text-fg-muted'>
-            {FEEDBACK_CATEGORY_LABELS[feedback.category]}
-          </span>
-        </div>
+    <Card as='article' padding='none' className='group relative flex flex-col gap-2 p-4 shadow-xs'>
+      <div className={canEdit ? 'flex items-center gap-2 pr-6' : 'flex items-center gap-2'}>
+        <Avatar name={name} size='sm' />
+        <h3 className='min-w-0 flex-1 truncate text-sm font-medium text-fg'>{name}</h3>
         <FeedbackVisibilityBadge visibility={feedback.visibility} />
       </div>
 
-      <p className='mt-2 whitespace-pre-wrap text-sm text-fg-body'>
-        {feedback.body}
-      </p>
+      <p className='whitespace-pre-wrap text-body text-fg-body'>{feedback.body}</p>
 
-      <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
-        <p className='text-xs text-fg-muted'>
-          {FEEDBACK_STATUS_LABELS[feedback.status]} ·{' '}
-          {formatDate(feedback.created_at)}
-        </p>
-        <div className='flex items-center gap-2'>
-          <PermissionGate permission='feedback.edit'>
-            <button
-              type='button'
-              onClick={() => onEdit(feedback)}
-              className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-fg-body transition-colors hover:bg-surface-muted'
+      <MetaRow
+        end={
+          canAcknowledge ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              icon={<CheckIcon className='h-4 w-4' />}
+              onClick={() => onAcknowledge(feedback)}
+              disabled={isAcknowledging}
+              aria-label={`Acknowledge feedback for ${name}`}
             >
-              Edit
-            </button>
-          </PermissionGate>
-          <PermissionGate permission='feedback.edit'>
-            <button
-              type='button'
-              onClick={() => onDelete(feedback)}
-              className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-danger transition-colors hover:bg-surface-muted'
-            >
-              Delete
-            </button>
-          </PermissionGate>
-          {canAcknowledge ? (
-            <PermissionGate permission='feedback.acknowledge'>
-              <button
-                type='button'
-                onClick={() => onAcknowledge(feedback)}
-                disabled={isAcknowledging}
-                className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-fg-body transition-colors hover:bg-surface-muted disabled:opacity-50'
-              >
-                Acknowledge
-              </button>
-            </PermissionGate>
-          ) : null}
-        </div>
-      </div>
-    </article>
+              Acknowledge
+            </Button>
+          ) : null
+        }
+      >
+        <MetaItem chip label='Category'>
+          {FEEDBACK_CATEGORY_LABELS[feedback.category]}
+        </MetaItem>
+        <MetaItem label='Status'>{FEEDBACK_STATUS_LABELS[feedback.status]}</MetaItem>
+        <MetaItem label='Date'>{formatDate(feedback.created_at)}</MetaItem>
+      </MetaRow>
+
+      {canEdit ? (
+        <CardActionsMenu title={`feedback for ${name}`}>
+          <MenuItem onSelect={() => onEdit(feedback)}>Edit feedback</MenuItem>
+          <MenuSeparator />
+          <MenuItem danger onSelect={() => onDelete(feedback)}>
+            Delete feedback
+          </MenuItem>
+        </CardActionsMenu>
+      ) : null}
+    </Card>
   );
 }

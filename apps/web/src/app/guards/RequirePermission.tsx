@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { useHasAllPermissions } from '@/hooks/usePermissions';
 import { ForbiddenState } from '@/components/shared';
@@ -15,7 +15,10 @@ export function RequirePermission({
 }: RequirePermissionProps) {
   const hasAll = useHasAllPermissions();
   const required = Array.isArray(permission) ? permission : [permission];
-  if (!hasAll(required))
-    return <ForbiddenState requiredPermissions={required} />;
+  const allowed = hasAll(required);
+  useEffect(() => {
+    if (!allowed) document.title = 'Not available · TACT AI';
+  }, [allowed]);
+  if (!allowed) return <ForbiddenState asPage requiredPermissions={required} />;
   return <>{children}</>;
 }

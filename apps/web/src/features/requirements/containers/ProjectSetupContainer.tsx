@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
+import { PlusIcon } from '@/components/icons';
 import {
   ConfirmDialog,
   EmptyState,
@@ -10,9 +11,12 @@ import {
   PermissionGate,
   toast,
 } from '@/components/shared';
+import { Button } from '@/components/ui/Button';
+import { Card, CardHeader } from '@/components/ui/Card';
 import {
   ProjectDetailsForm,
   useDeleteProject,
+  useFocusOnClose,
   useProject,
   useUpdateProject,
   useUpdateProjectDetails,
@@ -63,11 +67,12 @@ export function ProjectSetupContainer({
     null,
   );
   const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
+  const addButtonRef = useFocusOnClose<HTMLButtonElement>(
+    isAdding || editing !== null,
+  );
 
   if (projectQuery.isPending || requirementsQuery.isPending) {
-    return (
-      <LoadingState label='Loading project setup' variant='skeleton' rows={4} />
-    );
+    return <LoadingState label='Loading project settings' variant='detail' />;
   }
   if (projectQuery.isError && projectQuery.error.status === 403) {
     return <ForbiddenState requiredPermissions={['projects.view']} />;
@@ -76,6 +81,9 @@ export function ProjectSetupContainer({
     return (
       <ErrorState error={projectQuery.error} onRetry={projectQuery.refetch} />
     );
+  }
+  if (requirementsQuery.isError && requirementsQuery.error.status === 403) {
+    return <ForbiddenState requiredPermissions={['projects.view']} />;
   }
   if (requirementsQuery.isError) {
     return (
@@ -155,93 +163,85 @@ export function ProjectSetupContainer({
   };
 
   return (
-    <div className='space-y-8'>
-      <section aria-labelledby='details-heading'>
-        <h2 id='details-heading' className='text-lg font-semibold text-fg'>
-          Project details
-        </h2>
-        <p className='mt-1 text-sm text-fg-muted'>
-          Name, description, objective, and priority for {project.name}.
-        </p>
-        <div className='mt-4 rounded-lg border border-border bg-surface p-4 shadow-xs'>
-          <PermissionGate
-            permission='projects.edit'
-            fallback={
-              <p className='text-sm text-fg-muted'>
-                You do not have permission to edit this project.
-              </p>
-            }
-          >
-            <ProjectDetailsForm
-              project={project}
-              isPending={updateDetails.isPending}
-              onSubmit={handleSaveDetails}
-            />
-          </PermissionGate>
-        </div>
-      </section>
+    <div className='space-y-6'>
+      <Card as='section' aria-labelledby='details-heading' padding='lg'>
+        <CardHeader
+          id='details-heading'
+          title='Project details'
+          description={`Name, description, objective, and priority for ${project.name}.`}
+        />
+        <PermissionGate
+          permission='projects.edit'
+          fallback={
+            <p className='text-body text-fg-muted'>
+              Your role can view this project but not change it.
+            </p>
+          }
+        >
+          <ProjectDetailsForm
+            project={project}
+            isPending={updateDetails.isPending}
+            onSubmit={handleSaveDetails}
+          />
+        </PermissionGate>
+      </Card>
 
-      <section aria-labelledby='schedule-heading'>
-        <h2 id='schedule-heading' className='text-lg font-semibold text-fg'>
-          Schedule
-        </h2>
-        <p className='mt-1 text-sm text-fg-muted'>
-          These dates and team size drive staffing and capacity checks.
-        </p>
-        <div className='mt-4 rounded-lg border border-border bg-surface p-4 shadow-xs'>
-          <PermissionGate
-            permission='projects.edit'
-            fallback={
-              <p className='text-sm text-fg-muted'>
-                You do not have permission to edit this project.
-              </p>
-            }
-          >
-            <ProjectScheduleForm
-              project={project}
-              isPending={updateProject.isPending}
-              onSubmit={handleSaveSchedule}
-            />
-          </PermissionGate>
-        </div>
-      </section>
+      <Card as='section' aria-labelledby='schedule-heading' padding='lg'>
+        <CardHeader
+          id='schedule-heading'
+          title='Schedule'
+          description='These dates drive staffing and capacity checks.'
+        />
+        <PermissionGate
+          permission='projects.edit'
+          fallback={
+            <p className='text-body text-fg-muted'>
+              Your role can view this project but not change it.
+            </p>
+          }
+        >
+          <ProjectScheduleForm
+            project={project}
+            isPending={updateProject.isPending}
+            onSubmit={handleSaveSchedule}
+          />
+        </PermissionGate>
+      </Card>
 
-      <section aria-labelledby='requirements-heading'>
-        <div className='flex items-center justify-between'>
-          <h2
-            id='requirements-heading'
-            className='text-lg font-semibold text-fg'
-          >
+      <section aria-labelledby='requirements-heading' className='space-y-4'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <h2 id='requirements-heading' className='text-h2 text-fg'>
             Role requirements
           </h2>
           <PermissionGate permission='projects.edit'>
             {!isAdding && !editing ? (
-              <button
-                type='button'
+              <Button
+                ref={addButtonRef}
+                variant='secondary'
+                icon={<PlusIcon className='h-4 w-4' />}
                 onClick={() => setIsAdding(true)}
-                className='h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-fg hover:bg-primary-hover'
               >
                 Add role
-              </button>
+              </Button>
             ) : null}
           </PermissionGate>
         </div>
 
         {isAdding ? (
-          <div className='mt-4 rounded-lg border border-border bg-surface p-4 shadow-xs'>
-            <h3 className='mb-3 font-medium text-fg'>New role</h3>
+          <Card>
+            <h3 className='mb-4 text-h3 text-fg'>New role</h3>
             <RequirementForm
               submitLabel='Add role'
               isPending={createRequirement.isPending}
               onSubmit={handleCreate}
               onCancel={() => setIsAdding(false)}
             />
-          </div>
+          </Card>
         ) : null}
 
         {requirements.length === 0 && !isAdding ? (
           <EmptyState
-            className='mt-4'
+            inline
             title='No role requirements yet'
             description='Add the roles this project needs so you can build a team.'
             action={{
@@ -251,12 +251,12 @@ export function ProjectSetupContainer({
             }}
           />
         ) : (
-          <ul className='mt-4 grid gap-3'>
+          <ul className='grid gap-3'>
             {requirements.map((requirement) => (
               <li key={requirement.id}>
                 {editing?.id === requirement.id ? (
-                  <div className='rounded-lg border border-border bg-surface p-4 shadow-xs'>
-                    <h3 className='mb-3 font-medium text-fg'>
+                  <Card>
+                    <h3 className='mb-4 text-h3 text-fg'>
                       Edit {requirement.role_name}
                     </h3>
                     <RequirementForm
@@ -266,7 +266,7 @@ export function ProjectSetupContainer({
                       onSubmit={handleUpdate}
                       onCancel={() => setEditing(null)}
                     />
-                  </div>
+                  </Card>
                 ) : (
                   <RequirementRow
                     requirement={requirement}
@@ -281,46 +281,30 @@ export function ProjectSetupContainer({
       </section>
 
       <PermissionGate permission='projects.archive'>
-        <section
+        <Card
+          as='section'
           aria-labelledby='danger-heading'
-          className='rounded-lg border border-danger/30 bg-surface p-4'
+          className='border-danger/30'
         >
-          <h2 id='danger-heading' className='text-lg font-semibold text-fg'>
-            Danger zone
-          </h2>
-          <div className='mt-2 flex flex-wrap items-center justify-between gap-3'>
-            <p className='max-w-prose text-sm text-fg-muted'>
-              Deleting archives the project and releases its allocations.
-              History is preserved and it can be restored by an administrator.
-            </p>
-            <button
-              type='button'
+          <div className='flex flex-wrap items-center justify-between gap-4'>
+            <div className='max-w-prose'>
+              <h2 id='danger-heading' className='text-h3 text-fg'>
+                Delete project
+              </h2>
+              <p className='mt-0.5 text-body text-fg-muted'>
+                Deleting archives the project and releases its allocations.
+                History is preserved and an administrator can restore it.
+              </p>
+            </div>
+            <Button
+              variant='danger'
               onClick={() => setConfirmDeleteProject(true)}
-              className='h-10 rounded-md border border-danger px-4 text-sm font-medium text-danger hover:bg-danger/10'
             >
               Delete project
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       </PermissionGate>
-
-      <div className='flex items-center justify-between gap-2 border-t border-border pt-4'>
-        <button
-          type='button'
-          onClick={() => void navigate('/projects')}
-          className='h-10 rounded-md border border-border px-4 text-sm font-medium text-fg hover:bg-surface-muted'
-        >
-          Back to projects
-        </button>
-        <PermissionGate permission='team.recommend'>
-          <Link
-            to={`/projects/${projectId}/team-builder`}
-            className='h-10 rounded-md bg-primary px-4 text-sm font-medium leading-10 text-primary-fg hover:bg-primary-hover'
-          >
-            Go to Team Builder
-          </Link>
-        </PermissionGate>
-      </div>
 
       <ConfirmDialog
         open={pendingDelete !== null}

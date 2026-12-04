@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SessionContext, type Session } from '@/app/auth/useSession';
@@ -25,12 +26,19 @@ function makeFeedback(overrides: Partial<Feedback>): Feedback {
   };
 }
 
-function renderCard(feedback: Feedback, permissions: string[]) {
+function renderCard(
+  feedback: Feedback,
+  permissions: string[],
+  employeeId: string | null = 'e1',
+) {
   const session: Session = {
     userId: 'u1',
     organizationId: 'o1',
     roles: ['project_manager'],
     permissions: permissions as Session['permissions'],
+    employee: employeeId
+      ? { id: employeeId, displayName: 'Maria Santos', jobTitle: null }
+      : null,
   };
   return render(
     <SessionContext.Provider value={session}>
@@ -54,7 +62,7 @@ describe('FeedbackCard privacy signals', () => {
     expect(screen.getByText('Manager only')).toBeInTheDocument();
     // Private feedback can never be acknowledged, even with the permission.
     expect(
-      screen.queryByRole('button', { name: 'Acknowledge' }),
+      screen.queryByRole('button', { name: /^Acknowledge/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -69,21 +77,47 @@ describe('FeedbackCard privacy signals', () => {
 
     expect(screen.getByText('Manager and employee')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Acknowledge' }),
+      screen.getByRole('button', { name: /^Acknowledge/ }),
     ).toBeInTheDocument();
   });
 
-  it('hides the Edit action without feedback.edit permission', () => {
+  it('hides the actions menu without feedback.edit permission', () => {
     renderCard(makeFeedback({ visibility: 'manager_and_employee' }), []);
     expect(
-      screen.queryByRole('button', { name: 'Edit' }),
+      screen.queryByRole('button', { name: /More actions/ }),
     ).not.toBeInTheDocument();
   });
 
-  it('shows the Edit action with feedback.edit permission', () => {
+  it('puts Edit and Delete in the actions menu with feedback.edit permission', async () => {
     renderCard(makeFeedback({ visibility: 'manager_and_employee' }), [
       'feedback.edit',
     ]);
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More actions for feedback for Maria Santos' }),
+    );
+    expect(screen.getByRole('menuitem', { name: 'Edit feedback' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Delete feedback' })).toBeInTheDocument();
+  });
+
+  it('shows Acknowledge only to the recipient (A-19)', () => {
+    const shared = makeFeedback({
+      visibility: 'manager_and_employee',
+      is_private: false,
+    });
+    renderCard(shared, ['feedback.acknowledge'], 'someone-else');
+    expect(
+      screen.queryByRole('button', { name: /^Acknowledge/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides Acknowledge from sessions without an employee identity', () => {
+    const shared = makeFeedback({
+      visibility: 'manager_and_employee',
+      is_private: false,
+    });
+    renderCard(shared, ['feedback.acknowledge'], null);
+    expect(
+      screen.queryByRole('button', { name: /^Acknowledge/ }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -22,12 +22,17 @@ ORG = uuid.UUID("00000000-0000-0000-0000-0000000000c1")
 OTHER_ORG = uuid.UUID("00000000-0000-0000-0000-0000000000c2")
 
 
-def _principal(*permissions: Permission, organization_id: uuid.UUID = ORG) -> Principal:
+def _principal(
+    *permissions: Permission,
+    organization_id: uuid.UUID = ORG,
+    employee_id: uuid.UUID | None = None,
+) -> Principal:
     return Principal(
         user_id=uuid.uuid4(),
         organization_id=organization_id,
         roles=frozenset(),
         permissions=frozenset(permissions),
+        employee_id=employee_id,
     )
 
 
@@ -61,7 +66,7 @@ class StubFeedbackRepo:
         return None
 
     async def list_for_project(  # type: ignore[no-untyped-def]
-        self, organization_id, project_id, *, include_private
+        self, organization_id, project_id, *, include_private, employee_id=None
     ):
         rows = [
             f
@@ -69,6 +74,7 @@ class StubFeedbackRepo:
             if f.organization_id == organization_id
             and f.project_id == project_id
             and f.deleted_at is None
+            and (employee_id is None or f.employee_id == employee_id)
         ]
         if not include_private:
             rows = [f for f in rows if f.visibility != FeedbackVisibility.MANAGER_ONLY]
@@ -135,11 +141,12 @@ def _feedback(
     *,
     visibility: FeedbackVisibility = FeedbackVisibility.MANAGER_ONLY,
     organization_id: uuid.UUID = ORG,
+    employee_id: uuid.UUID | None = None,
 ) -> Feedback:
     feedback = Feedback(
         organization_id=organization_id,
         project_id=project_id,
-        employee_id=uuid.uuid4(),
+        employee_id=employee_id or uuid.uuid4(),
         author_id=uuid.uuid4(),
         category="recognition",
         visibility=visibility,
@@ -322,10 +329,23 @@ async def test_acknowledge_shared_feedback() -> None:
     shared = _feedback(project.id, visibility=FeedbackVisibility.MANAGER_AND_EMPLOYEE)
     repo = StubFeedbackRepo([shared])
     service = _service(project, repo)
-    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE)
+    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE, employee_id=shared.employee_id)
     updated = await service.acknowledge(principal, shared.id)
     assert updated.status == FeedbackStatus.ACKNOWLEDGED
     assert len(repo.acknowledgements) == 1
+
+
+@pytest.mark.asyncio
+async def test_acknowledge_without_employee_identity_denied() -> None:
+    project = _project()
+    shared = _feedback(project.id, visibility=FeedbackVisibility.MANAGER_AND_EMPLOYEE)
+    repo = StubFeedbackRepo([shared])
+    service = _service(project, repo)
+    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE)
+    with pytest.raises(PermissionDenied, match="Only the recipient"):
+        await service.acknowledge(principal, shared.id)
+    assert repo.acknowledgements == []
+    assert shared.status != FeedbackStatus.ACKNOWLEDGED
 
 
 @pytest.mark.asyncio
@@ -333,7 +353,7 @@ async def test_acknowledge_private_feedback_denied() -> None:
     project = _project()
     private = _feedback(project.id, visibility=FeedbackVisibility.MANAGER_ONLY)
     service = _service(project, StubFeedbackRepo([private]))
-    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE)
+    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE, employee_id=private.employee_id)
     with pytest.raises(PermissionDenied):
         await service.acknowledge(principal, private.id)
 
@@ -394,3 +414,58 @@ async def test_delete_version_conflict() -> None:
     principal = _principal(Permission.FEEDBACK_EDIT)
     with pytest.raises(ConflictError):
         await service.delete(principal, item.id, version=item.version + 5)
+
+
+@pytest.mark.asyncio
+async def test_member_without_people_view_sees_only_own_shared_feedback() -> None:
+    project = _project()
+    me = uuid.uuid4()
+    shared = FeedbackVisibility.MANAGER_AND_EMPLOYEE
+    mine = _feedback(project.id, visibility=shared, employee_id=me)
+    mine_private = _feedback(project.id, employee_id=me)
+    theirs = _feedback(project.id, visibility=shared)
+    service = _service(project, StubFeedbackRepo([mine, mine_private, theirs]))
+    principal = _principal(Permission.FEEDBACK_VIEW_SHARED, employee_id=me)
+    rows = await service.list_for_project(principal, project.id)
+    assert rows == [mine]
+
+
+@pytest.mark.asyncio
+async def test_people_view_keeps_full_project_feedback_list() -> None:
+    project = _project()
+    shared = FeedbackVisibility.MANAGER_AND_EMPLOYEE
+    a = _feedback(project.id, visibility=shared)
+    b = _feedback(project.id, visibility=shared)
+    service = _service(project, StubFeedbackRepo([a, b]))
+    principal = _principal(
+        Permission.FEEDBACK_VIEW_SHARED, Permission.PEOPLE_VIEW, employee_id=uuid.uuid4()
+    )
+    assert len(await service.list_for_project(principal, project.id)) == 2
+
+
+@pytest.mark.asyncio
+async def test_member_cannot_read_other_employees_feedback() -> None:
+    project = _project()
+    me = uuid.uuid4()
+    theirs = _feedback(project.id, visibility=FeedbackVisibility.MANAGER_AND_EMPLOYEE)
+    service = _service(project, StubFeedbackRepo([theirs]))
+    principal = _principal(Permission.FEEDBACK_VIEW_SHARED, employee_id=me)
+    with pytest.raises(PermissionDenied):
+        await service.list_for_employee(principal, theirs.employee_id)
+    with pytest.raises(PermissionDenied):
+        await service.get(principal, theirs.id)
+
+
+@pytest.mark.asyncio
+async def test_only_recipient_can_acknowledge() -> None:
+    project = _project()
+    me = uuid.uuid4()
+    shared = FeedbackVisibility.MANAGER_AND_EMPLOYEE
+    mine = _feedback(project.id, visibility=shared, employee_id=me)
+    theirs = _feedback(project.id, visibility=shared)
+    service = _service(project, StubFeedbackRepo([mine, theirs]))
+    principal = _principal(Permission.FEEDBACK_ACKNOWLEDGE, employee_id=me)
+    with pytest.raises(PermissionDenied):
+        await service.acknowledge(principal, theirs.id)
+    updated = await service.acknowledge(principal, mine.id)
+    assert updated.status == FeedbackStatus.ACKNOWLEDGED

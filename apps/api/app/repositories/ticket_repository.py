@@ -97,12 +97,19 @@ class TicketRepository:
         return list(await self._session.scalars(stmt))
 
     async def list_for_organization(
-        self, organization_id: uuid.UUID, *, limit: int, offset: int
+        self,
+        organization_id: uuid.UUID,
+        *,
+        limit: int,
+        offset: int,
+        project_ids: frozenset[uuid.UUID] | None = None,
     ) -> tuple[list[Ticket], int]:
         base = select(Ticket).where(
             Ticket.organization_id == organization_id,
             Ticket.deleted_at.is_(None),
         )
+        if project_ids is not None:
+            base = base.where(Ticket.project_id.in_(project_ids))
         total = len(list(await self._session.scalars(base)))
         stmt = (
             base.options(

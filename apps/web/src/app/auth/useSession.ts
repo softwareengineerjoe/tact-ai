@@ -7,6 +7,12 @@ export interface Session {
   organizationId: string;
   roles: string[];
   permissions: Permission[];
+  /** The employee this session acts as (demo Team Member), if any. */
+  employee?: {
+    id: string;
+    displayName: string;
+    jobTitle: string | null;
+  } | null;
 }
 
 export const SessionContext = createContext<Session | null>(null);

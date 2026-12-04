@@ -63,13 +63,16 @@ class TicketService:
     ) -> tuple[list[Ticket], int]:
         principal.require(Permission.TICKETS_VIEW)
         return await self._tickets.list_for_organization(
-            principal.organization_id, limit=params.page_size, offset=params.offset
+            principal.organization_id,
+            limit=params.page_size,
+            offset=params.offset,
+            project_ids=principal.project_scope,
         )
 
     async def get(self, principal: Principal, ticket_id: uuid.UUID) -> Ticket:
         principal.require(Permission.TICKETS_VIEW)
         ticket = await self._tickets.get_with_detail(principal.organization_id, ticket_id)
-        if ticket is None:
+        if ticket is None or not principal.can_see_project(ticket.project_id):
             raise NotFound("Ticket not found")
         return ticket
 
@@ -202,13 +205,14 @@ class TicketService:
         )
 
     async def _require_project(self, principal: Principal, project_id: uuid.UUID) -> None:
+        principal.require_project_visible(project_id)
         project = await self._projects.get(principal.organization_id, project_id)
         if project is None:
             raise NotFound("Project not found")
 
     async def _require_ticket(self, principal: Principal, ticket_id: uuid.UUID) -> Ticket:
         ticket = await self._tickets.get(principal.organization_id, ticket_id)
-        if ticket is None:
+        if ticket is None or not principal.can_see_project(ticket.project_id):
             raise NotFound("Ticket not found")
         return ticket
 

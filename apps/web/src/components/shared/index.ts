@@ -2,6 +2,8 @@ export { LoadingState } from './states/LoadingState';
 export { EmptyState } from './states/EmptyState';
 export { ErrorState } from './states/ErrorState';
 export { ForbiddenState } from './states/ForbiddenState';
+export { NotFoundState } from './states/NotFoundState';
+export { StatePanel } from './states/StatePanel';
 export { PermissionGate } from './PermissionGate';
 export { PageHeader } from './PageHeader';
 export { ConfirmDialog } from './ConfirmDialog';

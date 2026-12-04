@@ -17,6 +17,7 @@ export const PERMISSIONS = [
   'people.availability.view',
   'people.availability.manage',
   'people.workload.view',
+  'people.export',
   'team.recommend',
   'team.assign',
   'team.remove',

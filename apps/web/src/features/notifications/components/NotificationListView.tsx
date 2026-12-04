@@ -1,16 +1,17 @@
+import { Link } from 'react-router-dom';
+
+import { Button, Card, MetaItem, MetaRow, cardAccent } from '@/components/ui';
+import { CalendarIcon } from '@/components/icons';
 import type { Notification } from '@/features/notifications/types';
+import { cn } from '@/utils/cn';
+import { formatDateTime } from '@/utils/formatDate';
 
 interface NotificationListViewProps {
   notifications: Notification[];
   onMarkRead: (id: string) => void;
   pendingId?: string;
-}
-
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  /** Whether the current role may open a notification's `link`. Default: never link. */
+  canOpenLink?: (link: string | null) => boolean;
 }
 
 /** Presentational list of in-app notifications (MASTER FR-018). Pure. */
@@ -18,46 +19,76 @@ export function NotificationListView({
   notifications,
   onMarkRead,
   pendingId,
+  canOpenLink = () => false,
 }: NotificationListViewProps) {
   return (
-    <ul className='space-y-2'>
-      {notifications.map((notification) => (
-        <li
-          key={notification.id}
-          className='flex items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs'
-        >
-          <div className='min-w-0'>
-            <div className='flex items-center gap-2'>
-              {!notification.is_read ? (
+    <Card padding='none' className='overflow-hidden shadow-xs'>
+      <ul className='divide-y divide-border'>
+        {notifications.map((notification) => {
+          const titleClass = cn(
+            'text-body text-fg',
+            notification.is_read ? 'font-normal' : 'font-semibold',
+          );
+          return (
+            <li
+              key={notification.id}
+              className={cn(
+                'flex items-start justify-between gap-3 p-3 transition-colors hover:bg-surface-muted',
+                cardAccent(notification.is_read ? null : 'primary'),
+              )}
+            >
+              <div className='flex min-w-0 gap-3'>
                 <span
                   aria-hidden
-                  className='h-2 w-2 shrink-0 rounded-full bg-primary'
+                  className={cn(
+                    'mt-2 h-2 w-2 shrink-0 rounded-full',
+                    notification.is_read ? 'bg-transparent' : 'bg-primary',
+                  )}
                 />
-              ) : null}
-              <p className='font-medium text-fg'>{notification.title}</p>
+                <div className='min-w-0'>
+                  <p className={titleClass}>
+                    {!notification.is_read ? (
+                      <span className='sr-only'>Unread: </span>
+                    ) : null}
+                    {notification.link && canOpenLink(notification.link) ? (
+                      <Link
+                        to={notification.link}
+                        className='rounded-sm underline decoration-fg-subtle underline-offset-2 hover:text-primary hover:decoration-primary'
+                      >
+                        {notification.title}
+                      </Link>
+                    ) : (
+                      notification.title
+                    )}
+                  </p>
+                  {notification.body ? (
+                    <p className='mt-0.5 text-body text-fg-muted'>
+                      {notification.body}
+                    </p>
+                  ) : null}
+                  <MetaRow className='mt-1'>
+                    <MetaItem icon={<CalendarIcon />} label='Received'>
+                      {formatDateTime(notification.created_at)}
+                    </MetaItem>
+                  </MetaRow>
+                </div>
+              </div>
               {!notification.is_read ? (
-                <span className='sr-only'>Unread</span>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='shrink-0'
+                  onClick={() => onMarkRead(notification.id)}
+                  disabled={pendingId === notification.id}
+                  aria-label={`Mark "${notification.title}" as read`}
+                >
+                  {pendingId === notification.id ? 'Marking…' : 'Mark read'}
+                </Button>
               ) : null}
-            </div>
-            {notification.body ? (
-              <p className='mt-1 text-sm text-fg-muted'>{notification.body}</p>
-            ) : null}
-            <p className='mt-1 text-xs text-fg-muted'>
-              {formatWhen(notification.created_at)}
-            </p>
-          </div>
-          {!notification.is_read ? (
-            <button
-              type='button'
-              onClick={() => onMarkRead(notification.id)}
-              disabled={pendingId === notification.id}
-              className='shrink-0 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted disabled:opacity-60'
-            >
-              {pendingId === notification.id ? 'Marking…' : 'Mark read'}
-            </button>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

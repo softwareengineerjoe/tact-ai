@@ -1,17 +1,16 @@
 import { PageHeader } from '@/components/shared';
-import { UploadIcon } from '@/components/icons';
 import { ImportEmployeesContainer } from '@/features/imports';
 
 export function ImportsPage() {
   return (
-    <main aria-labelledby='imports-title'>
+    <section aria-labelledby='imports-title'>
       <PageHeader
         id='imports-title'
-        icon={<UploadIcon className='h-5 w-5' />}
-        title='Imports'
-        description='Bulk-load employees from a CSV file and review the results.'
+        title='Import people'
+        description='Add or update people in bulk from a CSV file, then review the results.'
+        backTo={{ to: '/people', label: 'People' }}
       />
       <ImportEmployeesContainer />
-    </main>
+    </section>
   );
 }

@@ -153,6 +153,7 @@ class ProjectOverviewService:
         self, principal: Principal, project_id: uuid.UUID
     ) -> ProjectOverviewRead:
         principal.require(Permission.PROJECTS_VIEW)
+        principal.require_project_visible(project_id)
         organization_id = principal.organization_id
         now = datetime.now(UTC)
 

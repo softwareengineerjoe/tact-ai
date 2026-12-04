@@ -4,22 +4,22 @@ interface ProgressBarProps {
   progress: ProjectProgress;
 }
 
-const METHOD_LABEL: Record<ProjectProgress['method'], string> = {
-  story_points: 'by story points',
-  tickets: 'by tickets completed',
+const UNIT_LABEL: Record<ProjectProgress['method'], string> = {
+  story_points: 'story points',
+  tickets: 'tickets',
 };
 
-/** Presentational deterministic progress bar (MASTER FR-013). Pure. */
+/** Presentational progress bar with the counts it is based on. Pure. */
 export function ProgressBar({ progress }: ProgressBarProps) {
   return (
     <div>
       <div className='flex items-baseline justify-between gap-2'>
-        <span className='text-3xl font-semibold tabular-nums text-fg'>
+        <span className='text-metric tabular-nums text-fg'>
           {progress.percent}%
         </span>
-        <span className='text-xs text-fg-muted'>
-          {progress.completed} / {progress.total}{' '}
-          {METHOD_LABEL[progress.method]}
+        <span className='text-caption text-fg-muted'>
+          {progress.completed} of {progress.total} {UNIT_LABEL[progress.method]}{' '}
+          done
         </span>
       </div>
       <div
@@ -28,10 +28,10 @@ export function ProgressBar({ progress }: ProgressBarProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label='Project progress'
-        className='mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-muted'
+        className='mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted'
       >
         <div
-          className='h-full rounded-full bg-primary transition-all'
+          className='h-full rounded-full bg-primary'
           style={{ width: `${progress.percent}%` }}
         />
       </div>

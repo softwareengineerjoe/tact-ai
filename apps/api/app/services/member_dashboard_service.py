@@ -66,6 +66,17 @@ class MemberDashboardService:
         self, principal: Principal, employee_id: uuid.UUID
     ) -> MemberDashboardRead:
         principal.require(Permission.PEOPLE_VIEW)
+        return await self._build_overview(principal, employee_id)
+
+    async def get_own_overview(self, principal: Principal) -> MemberDashboardRead:
+        """The caller's own dashboard. Needs an employee identity, not people.view."""
+        if principal.employee_id is None:
+            raise NotFound("No employee profile is linked to this user")
+        return await self._build_overview(principal, principal.employee_id)
+
+    async def _build_overview(
+        self, principal: Principal, employee_id: uuid.UUID
+    ) -> MemberDashboardRead:
         organization_id = principal.organization_id
         now = datetime.now(UTC)
         window_end = now + timedelta(days=_WINDOW_DAYS)

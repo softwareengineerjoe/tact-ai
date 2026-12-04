@@ -1,4 +1,14 @@
-import { PermissionGate } from '@/components/shared';
+import {
+  Avatar,
+  Badge,
+  Card,
+  CardActionsMenu,
+  MenuItem,
+  MetaItem,
+  MetaRow,
+  type BadgeTone,
+} from '@/components/ui';
+import { useHasPermission } from '@/hooks/usePermissions';
 import type { Assignment } from '@/features/team-builder/types';
 
 interface TeamRosterProps {
@@ -20,52 +30,60 @@ const STATUS_LABEL: Record<Assignment['status'], string> = {
   cancelled: 'Cancelled',
 };
 
-/** Presentational current-team roster. Pure: no data fetching. */
+const STATUS_TONE: Record<Assignment['status'], BadgeTone> = {
+  recommended: 'neutral',
+  reserved: 'info',
+  pending_approval: 'info',
+  confirmed: 'success',
+  active: 'success',
+  ended: 'neutral',
+  rejected: 'neutral',
+  expired: 'neutral',
+  declined: 'neutral',
+  cancelled: 'neutral',
+};
+
+/** Current-team roster as a card grid in the shared card language. Pure. */
 export function TeamRoster({
   assignments,
   pendingAssignmentId,
   onRemove,
 }: TeamRosterProps) {
+  const canRemove = useHasPermission()('team.remove');
   return (
-    <ul className='divide-y divide-border rounded-lg border border-border bg-surface'>
+    <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
       {assignments.map((assignment) => {
         const isPending = pendingAssignmentId === assignment.id;
+        const name = assignment.employee_display_name ?? assignment.employee_id.slice(0, 8);
         return (
-          <li
-            key={assignment.id}
-            className='flex items-center justify-between gap-3 px-4 py-3 text-sm'
-          >
-            <div className='min-w-0'>
-              <span className='block truncate font-medium text-fg'>
-                {assignment.employee_display_name ??
-                  assignment.employee_id.slice(0, 8)}
-              </span>
-              {assignment.supervisor_name ? (
-                <span className='block truncate text-xs text-fg-muted'>
-                  Supervisor: {assignment.supervisor_name}
-                </span>
+          <li key={assignment.id}>
+            <Card as='article' padding='none' className='group relative flex flex-col gap-2 p-3 shadow-xs'>
+              <div className={canRemove ? 'flex items-center gap-2 pr-6' : 'flex items-center gap-2'}>
+                <Avatar name={name} size='sm' />
+                <h3 className='min-w-0 flex-1 truncate text-sm font-medium text-fg'>{name}</h3>
+              </div>
+              <MetaRow end={<Badge tone={STATUS_TONE[assignment.status]}>{STATUS_LABEL[assignment.status]}</Badge>}>
+                <MetaItem chip label='Allocation'>
+                  <span className='tabular-nums'>{assignment.allocation_percent}%</span>
+                </MetaItem>
+                {assignment.supervisor_name ? (
+                  <MetaItem truncate label='Supervisor' title={assignment.supervisor_name}>
+                    {assignment.supervisor_name}
+                  </MetaItem>
+                ) : null}
+              </MetaRow>
+              {canRemove ? (
+                <CardActionsMenu title={name}>
+                  <MenuItem
+                    danger
+                    disabled={isPending}
+                    onSelect={() => onRemove(assignment)}
+                  >
+                    Remove from team
+                  </MenuItem>
+                </CardActionsMenu>
               ) : null}
-            </div>
-            <span className='inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-2.5 py-0.5 text-xs font-medium text-primary'>
-              <span
-                aria-hidden
-                className='h-1.5 w-1.5 rounded-full bg-current'
-              />
-              {STATUS_LABEL[assignment.status]}
-            </span>
-            <span className='tabular-nums text-fg-muted'>
-              {assignment.allocation_percent}%
-            </span>
-            <PermissionGate permission='team.remove'>
-              <button
-                type='button'
-                onClick={() => onRemove(assignment)}
-                disabled={isPending}
-                className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-danger transition-colors hover:bg-surface-muted disabled:opacity-50'
-              >
-                Remove
-              </button>
-            </PermissionGate>
+            </Card>
           </li>
         );
       })}

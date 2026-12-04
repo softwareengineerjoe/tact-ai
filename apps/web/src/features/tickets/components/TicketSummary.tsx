@@ -8,52 +8,25 @@ interface TicketSummaryProps {
   done: number;
 }
 
-interface Stat {
-  label: string;
-  value: number;
-  tone: 'default' | 'danger';
-}
-
-/** Compact at-a-glance stat row for the ticket board. Pure. */
-export function TicketSummary({
-  total,
-  open,
-  blocked,
-  overdue,
-  done,
-}: TicketSummaryProps) {
-  const stats: Stat[] = [
-    { label: 'Total', value: total, tone: 'default' },
-    { label: 'Open', value: open, tone: 'default' },
-    {
-      label: 'Blocked',
-      value: blocked,
-      tone: blocked > 0 ? 'danger' : 'default',
-    },
-    {
-      label: 'Overdue',
-      value: overdue,
-      tone: overdue > 0 ? 'danger' : 'default',
-    },
-    { label: 'Done', value: done, tone: 'default' },
+/** Compact inline stats for the ticket toolbar. Pure. */
+export function TicketSummary({ total, open, blocked, overdue, done }: TicketSummaryProps) {
+  const stats = [
+    { label: 'Total', value: total, alert: false },
+    { label: 'Open', value: open, alert: false },
+    { label: 'Blocked', value: blocked, alert: blocked > 0 },
+    { label: 'Overdue', value: overdue, alert: overdue > 0 },
+    { label: 'Done', value: done, alert: false },
   ];
 
   return (
-    <dl className='flex flex-wrap gap-2'>
+    <dl className='no-scrollbar flex items-center divide-x divide-border overflow-x-auto'>
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className='flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 shadow-xs'
+          className='flex shrink-0 items-baseline gap-1.5 px-3 first:pl-0 last:pr-0'
         >
-          <dt className='text-xs font-medium text-fg-muted'>{stat.label}</dt>
-          <dd
-            className={cn(
-              'text-sm font-semibold tabular-nums',
-              stat.tone === 'danger' && stat.value > 0
-                ? 'text-danger'
-                : 'text-fg',
-            )}
-          >
+          <dt className='text-caption text-fg-muted'>{stat.label}</dt>
+          <dd className={cn('text-label tabular-nums', stat.alert ? 'text-danger' : 'text-fg')}>
             {stat.value}
           </dd>
         </div>

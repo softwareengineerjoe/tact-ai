@@ -39,10 +39,12 @@ class ProjectService:
             offset=params.offset,
             status=status,
             search=search,
+            project_ids=principal.project_scope,
         )
 
     async def get_project(self, principal: Principal, project_id: uuid.UUID) -> Project:
         principal.require(Permission.PROJECTS_VIEW)
+        principal.require_project_visible(project_id)
         project = await self._repository.get(principal.organization_id, project_id)
         if project is None:
             raise NotFound("Project not found")
@@ -193,6 +195,7 @@ class ProjectService:
         await self._repository.soft_delete_requirement(requirement)
 
     async def _require_project(self, principal: Principal, project_id: uuid.UUID) -> Project:
+        principal.require_project_visible(project_id)
         project = await self._repository.get(principal.organization_id, project_id)
         if project is None:
             raise NotFound("Project not found")

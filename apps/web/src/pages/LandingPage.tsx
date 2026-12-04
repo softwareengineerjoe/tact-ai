@@ -1,186 +1,169 @@
+import { useEffect } from 'react';
+
+import { setActiveDemoRole } from '@/app/auth/demoRole';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ShieldIcon } from '@/components/icons';
+import { Badge, Button, buttonClasses, cardClasses } from '@/components/ui';
 import {
-  DashboardIcon,
-  PeopleIcon,
-  ProjectsIcon,
-  ShieldIcon,
-  SparklesIcon,
-} from '@/components/icons';
-import { DEMO_ROLES, setActiveDemoRole } from '@/app/auth/demoRole';
-import { LandingGuide } from '@/features/landing-guide';
+  BackToTop,
+  ClosingBand,
+  HowItWorks,
+  IntegrationsSection,
+  RolePicker,
+  SiteFooter,
+  TiaSection,
+  TrustSection,
+  handleAnchorClick,
+} from '@/features/welcome';
 import { requestTutorialStart } from '@/stores/tutorialStore';
-import type { ReactNode } from 'react';
+import { cn } from '@/utils/cn';
 
-interface RolePitch {
-  key: string;
-  tagline: string;
-  blurb: string;
-  icon: ReactNode;
-}
-
-// Ordered most → least access; mirrors the demo role catalog.
-const ROLE_PITCH: Record<string, Omit<RolePitch, 'key'>> = {
-  organization_admin: {
-    tagline: 'Run the whole workspace',
-    blurb: 'Full access — users, roles, integrations, and every project.',
-    icon: <ShieldIcon className='h-5 w-5' />,
-  },
-  resource_manager: {
-    tagline: 'Own people & staffing',
-    blurb: 'Manage skills, availability, capacity, and team assignments.',
-    icon: <PeopleIcon className='h-5 w-5' />,
-  },
-  project_manager: {
-    tagline: 'Deliver projects end to end',
-    blurb: 'Build teams, run tickets, give feedback, approve AI actions.',
-    icon: <ProjectsIcon className='h-5 w-5' />,
-  },
-  executive_viewer: {
-    tagline: 'See the big picture',
-    blurb: 'Read-only oversight across projects, reports, and capacity.',
-    icon: <DashboardIcon className='h-5 w-5' />,
-  },
-  team_member: {
-    tagline: 'Focus on your work',
-    blurb: 'Your assigned projects, tickets, and shared feedback.',
-    icon: <SparklesIcon className='h-5 w-5' />,
-  },
-};
+/** The recommended first role: the main journey in MASTER section 9 is theirs. */
+const START_HERE_ROLE = 'project_manager';
 
 /**
- * Standalone landing / role-picker shown before entering the app (FR-001 demo
- * role selector). Choosing a role stores it and reloads so the session and
- * every query resolve with that role's permissions.
+ * Standalone welcome page shown before entering the app (FR-001 demo role
+ * picker). Choosing a role stores it and navigates to `/`; DefaultLanding then
+ * sends each role to a page it can open. The full navigation reloads the app so
+ * the session and every query resolve with that role's permissions.
  */
 export function LandingPage() {
+  useEffect(() => {
+    document.title = 'Welcome · TACT AI';
+  }, []);
+
   const choose = (key: string) => {
     setActiveDemoRole(key);
-    window.location.assign('/dashboard');
+    window.location.assign('/');
   };
 
-  // Entering via "Try the demo" launches the guided tour on arrival.
+  // "Start the guided demo" enters as Project Manager with the tour switched on.
   const startDemoWithTour = () => {
     requestTutorialStart();
-    choose('project_manager');
+    choose(START_HERE_ROLE);
   };
 
   return (
-    <main className='relative min-h-screen overflow-hidden bg-gradient-to-br from-primary-active via-[#0c4030] to-[#08301f] text-primary-fg'>
-      {/* ambient depth */}
-      <div
-        aria-hidden
-        className='pointer-events-none absolute inset-0 opacity-60'
-        style={{
-          backgroundImage:
-            'radial-gradient(40rem 40rem at 85% -5%, rgba(63,165,123,0.25), transparent 60%), radial-gradient(35rem 35rem at -5% 110%, rgba(198,161,91,0.12), transparent 55%)',
-        }}
-      />
-      {/* Slow-drifting ambient orbs add depth without distraction. */}
-      <div
-        aria-hidden
-        className='animate-drift pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-[#3fa57b]/20 blur-3xl'
-      />
-      <div
-        aria-hidden
-        className='animate-float pointer-events-none absolute -left-16 bottom-16 h-64 w-64 rounded-full bg-accent-gold/10 blur-3xl'
-      />
-
-      <div className='relative mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6 sm:py-10'>
-        <header className='animate-fade-in flex items-center justify-between'>
-          <BrandLogo variant='light' />
-          <span className='inline-flex items-center gap-1.5 rounded-full border border-primary-fg/20 bg-primary-fg/5 px-3 py-1 text-xs font-medium text-primary-fg/80'>
-            <span
-              aria-hidden
-              className='h-1.5 w-1.5 rounded-full bg-[#3fa57b] shadow-[0_0_0_3px_rgba(63,165,123,0.25)]'
-            />
-            Demo environment
-          </span>
+    <main className='min-h-screen bg-bg' onClick={handleAnchorClick}>
+      <div className='mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8'>
+        <header className='flex h-16 shrink-0 items-center justify-between'>
+          <BrandLogo variant='dark' />
+          <div className='flex items-center gap-3'>
+            <Badge tone='success' className='max-sm:hidden'>
+              Demo environment
+            </Badge>
+            <Button variant='secondary' size='sm' onClick={startDemoWithTour}>
+              Start guided demo
+            </Button>
+          </div>
         </header>
 
-        <section className='mx-auto mt-10 max-w-2xl text-center sm:mt-16'>
-          <p className='animate-rise-in text-xs font-semibold uppercase tracking-[0.2em] text-primary-fg/60'>
-            Team Assembly · Coordination · Tracking
-          </p>
-          <h1
-            className='animate-rise-in mt-4 text-4xl font-semibold tracking-tight sm:text-5xl'
-            style={{ animationDelay: '0.08s' }}
-          >
-            Build the right team for every project.
-          </h1>
-          <p
-            className='animate-rise-in mx-auto mt-4 max-w-xl text-base text-primary-fg/75'
-            style={{ animationDelay: '0.16s' }}
-          >
-            One intelligent workspace for projects, people, capacity, tickets,
-            and feedback. Choose a role below to explore TACT AI from their
-            point of view.
-          </p>
-        </section>
-
         <section
-          aria-labelledby='choose-role'
-          className='mt-10 flex-1 sm:mt-14'
+          id='welcome-hero'
+          aria-labelledby='welcome-title'
+          className='grid items-center gap-8 pb-10 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:pb-12 lg:pt-10'
         >
-          <h2
-            id='choose-role'
-            className='animate-fade-in mb-4 text-center text-sm font-medium text-primary-fg/70'
-            style={{ animationDelay: '0.24s' }}
-          >
-            Continue as…
-          </h2>
-          <div className='stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
-            {DEMO_ROLES.map((role) => {
-              const pitch = ROLE_PITCH[role.key];
-              if (!pitch) return null;
-              return (
-                <button
-                  key={role.key}
-                  type='button'
-                  onClick={() => choose(role.key)}
-                  className='group relative flex flex-col gap-3 overflow-hidden rounded-lg border border-primary-fg/15 bg-primary-fg/[0.06] p-5 text-left backdrop-blur transition-all duration-200 hover:-translate-y-1 hover:border-primary-fg/40 hover:bg-primary-fg/10 hover:shadow-lg hover:shadow-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-fg/70'
-                >
-                  {/* Sheen sweep on hover. */}
-                  <span
-                    aria-hidden
-                    className='pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-fg/10 to-transparent transition-transform duration-700 group-hover:translate-x-full'
-                  />
-                  <span className='flex h-10 w-10 items-center justify-center rounded-md bg-primary-fg/10 text-primary-fg transition-transform duration-200 group-hover:scale-110 group-hover:bg-primary-fg/20'>
-                    {pitch.icon}
-                  </span>
-                  <span>
-                    <span className='block text-base font-semibold text-primary-fg'>
-                      {role.label}
-                    </span>
-                    <span className='block text-sm font-medium text-primary-fg/80'>
-                      {pitch.tagline}
-                    </span>
-                  </span>
-                  <span className='text-sm text-primary-fg/65'>
-                    {pitch.blurb}
-                  </span>
-                  <span className='mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary-fg/90'>
-                    Enter as {role.label.split(' ')[0]}
-                    <span
-                      aria-hidden
-                      className='transition-transform duration-200 group-hover:translate-x-1'
-                    >
-                      →
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+          <div>
+            <p className='text-overline uppercase text-primary'>
+              Team assembly · Coordination · Tracking
+            </p>
+            <h1
+              id='welcome-title'
+              tabIndex={-1}
+              className='mt-3 max-w-[14ch] text-display text-fg max-sm:text-[2rem] max-sm:leading-[2.375rem] outline-none'
+            >
+              Build the right team for every project.
+            </h1>
+            <p className='mt-4 max-w-[46ch] text-body-lg text-fg-muted'>
+              One workspace for projects, people, capacity, tickets and
+              feedback. Pick a role to explore the demo from that person&rsquo;s
+              point of view.
+            </p>
+            <div className='mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5'>
+              <Button
+                variant='primary'
+                size='lg'
+                onClick={startDemoWithTour}
+                className='max-sm:w-full'
+              >
+                Start the guided demo
+              </Button>
+              <a
+                href='#choose-role'
+                className={buttonClasses({
+                  variant: 'link',
+                  className: 'max-sm:text-center',
+                })}
+              >
+                or choose a role below
+              </a>
+            </div>
+            <p className='mt-6 flex items-center gap-2 text-caption font-normal text-fg-muted'>
+              <ShieldIcon className='h-4 w-4 shrink-0' aria-hidden />
+              Sample data only. Permissions are enforced by the backend.
+            </p>
+          </div>
+
+          <div className='relative'>
+            <img
+              src='/images/welcome-hero-1600.webp'
+              srcSet='/images/welcome-hero-960.webp 960w, /images/welcome-hero-1600.webp 1600w'
+              sizes='(min-width: 1024px) 560px, 100vw'
+              width={1600}
+              height={1067}
+              alt='Six colleagues around a wooden table; two shake hands across it while the others smile, with sticky notes on a board behind them.'
+              loading='eager'
+              fetchPriority='high'
+              decoding='async'
+              className='w-full rounded-xl object-cover object-[50%_40%] max-lg:aspect-[16/10] lg:aspect-[4/3]'
+            />
+            <div
+              aria-hidden
+              className={cn(
+                cardClasses({ padding: 'none' }),
+                'absolute -bottom-6 -left-6 hidden w-60 p-4 shadow-md lg:block',
+              )}
+            >
+              <p className='text-label text-fg'>Backend Developer</p>
+              <p className='mt-0.5 text-caption font-normal text-fg-muted'>
+                2 of 2 filled
+              </p>
+              <Badge tone='success' className='mt-3'>
+                Team ready
+              </Badge>
+            </div>
           </div>
         </section>
 
-        <footer className='animate-fade-in mt-12 text-center text-xs text-primary-fg/50'>
-          You can switch roles anytime from the top bar. Permissions are
-          enforced by the backend — the assistant never exceeds your access.
-        </footer>
+        <HowItWorks />
       </div>
 
-      {/* Public companion: answers general questions and leads to the demo. */}
-      <LandingGuide onTryDemo={startDemoWithTour} />
+      <TiaSection onStartTour={startDemoWithTour} />
+
+      <div className='mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8'>
+        <IntegrationsSection />
+
+        <TrustSection />
+
+        <section
+          id='choose-role'
+          aria-labelledby='choose-role-title'
+          className='scroll-mt-6 border-t border-border pb-14 pt-14 lg:pb-20 lg:pt-20'
+        >
+          <h2 id='choose-role-title' tabIndex={-1} className='text-h1 text-fg outline-none'>
+            Choose a role to explore
+          </h2>
+          <p className='mt-1 max-w-[72ch] text-body text-fg-muted'>
+            Each role sees a different version of TACT AI. You can switch anytime from the top bar.
+          </p>
+          <RolePicker onChoose={choose} />
+        </section>
+
+        <ClosingBand onStartTour={startDemoWithTour} />
+      </div>
+
+      <SiteFooter onStartTour={startDemoWithTour} topHeadingId='welcome-title' />
+      <BackToTop heroId='welcome-hero' headingId='welcome-title' />
     </main>
   );
 }

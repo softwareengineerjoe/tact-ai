@@ -202,3 +202,20 @@ async def test_shared_feedback_gated_on_permission() -> None:
         _principal(Permission.PEOPLE_VIEW, Permission.FEEDBACK_VIEW_SHARED), EMPLOYEE
     )
     assert with_perm.feedback.shared_count == 2
+
+
+@pytest.mark.asyncio
+async def test_own_overview_needs_employee_identity_not_people_view() -> None:
+    service = _service()
+    anonymous = _principal(Permission.PROJECTS_VIEW)
+    with pytest.raises(NotFound):
+        await service.get_own_overview(anonymous)
+    own = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        roles=frozenset(),
+        permissions=frozenset({Permission.PROJECTS_VIEW}),
+        employee_id=EMPLOYEE,
+    )
+    overview = await service.get_own_overview(own)
+    assert overview.employee.display_name == "Maria Santos"

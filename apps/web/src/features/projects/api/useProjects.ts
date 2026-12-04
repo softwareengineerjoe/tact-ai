@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { projectsService } from '@/services/projectsService';
 import type { ApiError } from '@/services/httpClient';
@@ -10,5 +10,7 @@ export function useProjects(params: ProjectListParams) {
     queryKey: projectKeys.list(params),
     queryFn: ({ signal }) => projectsService.list(params, signal),
     staleTime: 30_000,
+    // Keep the old list on screen while a new search loads (no skeleton flash).
+    placeholderData: keepPreviousData,
   });
 }

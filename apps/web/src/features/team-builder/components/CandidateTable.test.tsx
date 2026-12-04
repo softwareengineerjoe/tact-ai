@@ -53,15 +53,32 @@ describe('CandidateTable', () => {
     expect(screen.getByText('Azure')).toBeInTheDocument();
   });
 
+  it('does not rely on strikethrough: missing skills are announced as missing', () => {
+    renderWithSession(['team.assign']);
+    const azure = screen.getByText('Azure');
+    expect(azure).toHaveTextContent('Missing: Azure');
+    expect(azure.className).not.toMatch(/line-through/);
+    expect(screen.getByText('Python')).toHaveTextContent('Has: Python');
+  });
+
+  it('offers Reserve and Assign with the candidate name for screen readers', () => {
+    renderWithSession(['team.assign']);
+    expect(
+      screen.getByRole('button', { name: 'Reserve Maria Santos' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the Assign action when authorized', () => {
     renderWithSession(['team.assign']);
-    expect(screen.getByRole('button', { name: 'Assign' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Assign Maria Santos' }),
+    ).toBeInTheDocument();
   });
 
   it('hides the Assign action when not authorized', () => {
     renderWithSession(['projects.view']);
     expect(
-      screen.queryByRole('button', { name: 'Assign' }),
+      screen.queryByRole('button', { name: 'Assign Maria Santos' }),
     ).not.toBeInTheDocument();
   });
 

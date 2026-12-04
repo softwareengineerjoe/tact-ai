@@ -1,21 +1,22 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
-import { cn } from '@/utils/cn';
+import { XIcon } from '@/components/icons';
+import { Button } from '@/components/ui/Button';
+import { Input, Label } from '@/components/ui/Field';
 
 interface SkillChipsInputProps {
-  id: string;
   label: string;
   skills: string[];
   onChange: (skills: string[]) => void;
 }
 
-/** Presentational chip input for a list of skills. Enter/comma adds a chip. */
+/** Chip input for a list of skills. Enter or comma adds a chip. */
 export function SkillChipsInput({
-  id,
   label,
   skills,
   onChange,
 }: SkillChipsInputProps) {
+  const id = useId();
   const [draft, setDraft] = useState('');
 
   const addSkill = () => {
@@ -33,30 +34,28 @@ export function SkillChipsInput({
 
   return (
     <div>
-      <label htmlFor={id} className='block text-sm font-medium text-fg'>
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {skills.length > 0 ? (
-        <ul className='mt-2 flex flex-wrap gap-2'>
+        <ul className='mb-2 flex flex-wrap gap-2'>
           {skills.map((skill) => (
             <li key={skill}>
-              <span className='inline-flex items-center gap-1 rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-medium text-primary-active'>
+              <span className='inline-flex items-center gap-0.5 rounded-full bg-primary-subtle py-0.5 pl-2.5 pr-0.5 text-caption font-medium text-primary'>
                 {skill}
                 <button
                   type='button'
                   onClick={() => removeSkill(skill)}
                   aria-label={`Remove ${skill}`}
-                  className='text-primary-active/70 hover:text-primary-active'
+                  className='inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'
                 >
-                  ×
+                  <XIcon aria-hidden className='h-3.5 w-3.5' strokeWidth={2} />
                 </button>
               </span>
             </li>
           ))}
         </ul>
       ) : null}
-      <div className='mt-2 flex gap-2'>
-        <input
+      <div className='flex gap-2'>
+        <Input
           id={id}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -67,18 +66,11 @@ export function SkillChipsInput({
             }
           }}
           placeholder='Type a skill and press Enter'
-          className={cn(
-            'h-10 flex-1 rounded-md border border-border bg-surface px-3 text-sm',
-            'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
-          )}
+          className='flex-1'
         />
-        <button
-          type='button'
-          onClick={addSkill}
-          className='h-10 rounded-md border border-border px-3 text-sm font-medium text-fg hover:bg-surface-muted'
-        >
+        <Button variant='secondary' onClick={addSkill}>
           Add
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -84,6 +84,20 @@ class AssignmentRepository:
             stmt = stmt.where(ProjectAssignment.id != exclude_assignment_id)
         return list(await self._session.scalars(stmt))
 
+    async def list_project_ids_for_employee(
+        self, organization_id: uuid.UUID, employee_id: uuid.UUID
+    ) -> frozenset[uuid.UUID]:
+        """Projects where the employee is on the team: a confirmed or active
+        assignment. Recommended, reserved, pending, ended, and rejected do not
+        count (they are proposals, or no longer current)."""
+        stmt = select(ProjectAssignment.project_id).where(
+            ProjectAssignment.organization_id == organization_id,
+            ProjectAssignment.employee_id == employee_id,
+            ProjectAssignment.deleted_at.is_(None),
+            ProjectAssignment.status.in_([str(s) for s in _CONFIRMED_STATUSES]),
+        )
+        return frozenset(await self._session.scalars(stmt))
+
     async def has_project_assignment(
         self,
         organization_id: uuid.UUID,

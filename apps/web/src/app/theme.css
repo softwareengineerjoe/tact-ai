@@ -4,57 +4,58 @@
 @tailwind utilities;
 
 :root {
-  /* Brand */
-  --color-primary: #00754a; /* green-700 */
-  --color-primary-hover: #1e8c63; /* green-600 */
-  --color-primary-active: #0e4a34; /* green-800 */
-  --color-primary-fg: #ffffff;
-  --color-primary-subtle: #eef6f2; /* green-50 */
-  --color-accent-gold: #c6a15b;
+  /* Colour tokens are space-separated RGB channels so Tailwind alpha modifiers
+     work (rgb(var(--color-x) / <alpha-value>)). Values per DESIGN_GUIDELINES 2. */
+  --color-primary: 0 117 74;
+  --color-primary-hover: 0 98 65;
+  --color-primary-active: 14 74 52;
+  --color-primary-fg: 255 255 255;
+  --color-primary-subtle: 232 243 238;
+  --color-primary-soft: 212 233 224;
+  --color-accent-mint: 143 221 184;
+  --color-accent-gold: 198 161 91;
 
-  /* Surfaces */
-  --color-bg: #f7f4ec; /* cream */
-  --color-surface: #ffffff;
-  --color-surface-muted: #f2efe9; /* stone-100 */
+  --color-bg: 250 248 244;
+  --color-surface: 255 255 255;
+  --color-surface-muted: 243 241 236;
 
-  /* Text */
-  --color-fg: #1b1a17; /* ink */
-  --color-fg-body: #33302b; /* stone-800 */
-  --color-fg-muted: #6b6357; /* stone-600 */
+  --color-fg: 27 26 23;
+  --color-fg-body: 51 48 43;
+  --color-fg-muted: 99 91 80;
+  --color-fg-subtle: 122 114 101;
 
-  /* Lines */
-  --color-border: #e7e2d9; /* stone-200 */
+  --color-border: 230 226 218;
+  --color-border-strong: 140 132 120;
 
-  /* Status */
-  --color-success: #00754a;
-  --color-warning: #b8860b;
-  --color-danger: #b4232a;
-  --color-info: #2a6f97;
+  --color-success: 0 117 74;
+  --color-success-subtle: 232 243 238;
+  --color-warning: 138 90 0;
+  --color-warning-solid: 184 134 11;
+  --color-warning-subtle: 251 243 224;
+  --color-danger: 166 30 37;
+  --color-danger-subtle: 251 236 235;
+  --color-info: 36 95 131;
+  --color-info-subtle: 232 241 246;
 
-  /* Radius */
+  --color-sidebar: 11 61 46;
+  --color-sidebar-active: 23 98 74;
+  --color-sidebar-fg-muted: 197 217 208;
+  --color-overlay: 27 26 23;
+
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
 body {
   margin: 0;
-  background-color: var(--color-bg);
-  background-image:
-    radial-gradient(
-      55rem 55rem at 100% -10%,
-      rgb(0 117 74 / 0.05),
-      transparent 60%
-    ),
-    radial-gradient(
-      45rem 45rem at -10% 110%,
-      rgb(198 161 91 / 0.04),
-      transparent 55%
-    );
-  background-attachment: fixed;
-  color: var(--color-fg-body);
-  font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
+  background-color: rgb(var(--color-bg));
+  color: rgb(var(--color-fg-body));
+  font-family: 'Inter Variable', ui-sans-serif, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -62,25 +63,16 @@ body {
 
 /* Accessible keyboard focus for any interactive element that does not set its
    own focus-visible ring (DESIGN_GUIDELINES section 6; WCAG 2.2 AA). */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-primary-hover);
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--color-primary));
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
-/* ---------------------------------------------------------------------------
-   Scrollbars — hidden for a clean, premium look while scrolling stays fully
-   functional (wheel, touch, keyboard). Applied globally; use .no-scrollbar for
-   any nested scroll region that also needs a hidden bar.
---------------------------------------------------------------------------- */
-html {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* legacy Edge */
-}
-html::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none; /* Chromium, Safari */
+/* Thin, visible scrollbars (never hidden: users need to see scrollable
+   regions). Use .no-scrollbar only for chip rows. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-border-strong) / 0.6) transparent;
 }
 
 .no-scrollbar {
@@ -180,8 +172,11 @@ html::-webkit-scrollbar {
 }
 
 /* Utility classes — attach animation, respect entrance timing. */
+/* Deprecated no-op: a route-level fade created a stacking context that broke
+   fixed overlays and added no value. Kept only so old markup still compiles;
+   pages should drop the class. */
 .animate-fade-in {
-  animation: tact-fade-in 0.5s ease-out both;
+  animation: none;
 }
 
 .animate-rise-in {
@@ -189,17 +184,13 @@ html::-webkit-scrollbar {
 }
 
 .animate-scale-in {
-  animation: tact-scale-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tact-scale-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-float {
-  animation: tact-float 6s ease-in-out infinite;
-  will-change: transform;
-}
-
+/* Deprecated no-ops (looping decorative motion is not allowed). */
+.animate-float,
 .animate-drift {
-  animation: tact-drift 18s ease-in-out infinite;
-  will-change: transform;
+  animation: none;
 }
 
 .animate-shimmer {
@@ -252,4 +243,33 @@ html::-webkit-scrollbar {
   .animate-shimmer {
     animation: none !important;
   }
+}
+
+/* Dialog / drawer enter (160ms opacity + 8px translate). Native <dialog>
+   backdrops are styled with Tailwind's `backdrop:` variant. */
+@keyframes tact-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes tact-drawer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.tact-dialog[open] {
+  animation: tact-dialog-in 160ms ease-out both;
+}
+.tact-drawer[open] {
+  animation: tact-drawer-in 160ms ease-out both;
 }

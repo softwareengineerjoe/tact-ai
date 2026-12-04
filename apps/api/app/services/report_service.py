@@ -52,6 +52,7 @@ class ReportService:
         self, principal: Principal, project_id: uuid.UUID
     ) -> WeeklyStatusReportRead:
         principal.require(Permission.REPORTS_VIEW)
+        principal.require_project_visible(project_id)
         organization_id = principal.organization_id
         now = datetime.now(UTC)
 

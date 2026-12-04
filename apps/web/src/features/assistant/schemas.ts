@@ -30,4 +30,3 @@ export const ChatSessionDetailSchema = ChatSessionSchema.extend({
   messages: z.array(ChatMessageSchema),
 });
 
-export const ChatSessionListSchema = z.array(ChatSessionSchema);
