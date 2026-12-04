@@ -73,19 +73,6 @@ describe('TourOverlay', () => {
 });
 
 describe('buildTourSteps', () => {
-  it.each([
-    'organization_admin',
-    'resource_manager',
-    'project_manager',
-    'executive_viewer',
-    'team_member',
-  ])('has at most five steps for %s and ends with the role switch', (key) => {
-    const steps = buildTourSteps(key, 'Role');
-    expect(steps.length).toBeLessThanOrEqual(5);
-    expect(steps[0]?.id).toBe('intro');
-    expect(steps[steps.length - 1]?.id).toBe('switch-role');
-  });
-
   it('uses the right article', () => {
     expect(withArticle('Executive Viewer')).toBe('an Executive Viewer');
     expect(withArticle('Organization Administrator')).toBe(

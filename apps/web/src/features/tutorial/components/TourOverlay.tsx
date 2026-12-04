@@ -62,6 +62,7 @@ export function TourOverlay() {
     }
     let raf = 0;
     let tries = 0;
+    let scrolled = false;
     const measure = () => {
       if (!step?.target) {
         setRect(null);
@@ -77,7 +78,18 @@ export function TourOverlay() {
           box.bottom > 0 &&
           box.left < window.innerWidth &&
           box.top < window.innerHeight;
-        setRect(visible ? box : null);
+        // Content targets can sit below the fold: bring them into view once.
+        const inView = box.top >= 0 && box.bottom <= window.innerHeight;
+        if (!scrolled && box.width > 0 && box.height > 0 && !inView) {
+          scrolled = true;
+          el.scrollIntoView({
+            block: box.height > window.innerHeight * 0.6 ? 'start' : 'center',
+          });
+          raf = requestAnimationFrame(measure);
+          return;
+        }
+        const next = visible ? clampToViewport(box) : null;
+        setRect((prev) => (sameRect(prev, next) ? prev : next));
       } else if (tries < 30) {
         tries += 1;
         raf = requestAnimationFrame(measure);
@@ -86,10 +98,14 @@ export function TourOverlay() {
       }
     };
     measure();
+    // Pages finish loading after the target first appears (headers, data), which
+    // moves it: keep the spotlight on it.
+    const poll = window.setInterval(measure, 300);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearInterval(poll);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
@@ -241,7 +257,27 @@ export function TourOverlay() {
   );
 }
 
-/** Position the card next to the spotlight, clamped fully inside the viewport. */
+function sameRect(a: DOMRect | null, b: DOMRect | null): boolean {
+  if (a === null || b === null) return a === b;
+  return (
+    a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
+  );
+}
+
+/** The part of a target that is on screen, so tall targets keep a usable spotlight. */
+function clampToViewport(box: DOMRect): DOMRect {
+  const left = Math.max(box.left, 0);
+  const top = Math.max(box.top, 0);
+  const right = Math.min(box.right, window.innerWidth);
+  const bottom = Math.min(box.bottom, window.innerHeight);
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
+/**
+ * Position the card beside the spotlight without covering it: the preferred
+ * side first, then the others. When the target is too big for any side, the
+ * card sits over the target's lower edge so the top of it stays visible.
+ */
 function positionCard(
   rect: DOMRect,
   placement: StepPlacement,
@@ -251,31 +287,48 @@ function positionCard(
   const vh = window.innerHeight;
   const height = Math.min(cardHeight, vh - CARD_MARGIN * 2);
   const width = Math.min(CARD_WIDTH, vw - CARD_MARGIN * 2);
+  const clampLeft = (x: number) =>
+    Math.min(Math.max(CARD_MARGIN, x), vw - width - CARD_MARGIN);
+  const clampTop = (y: number) =>
+    Math.min(Math.max(CARD_MARGIN, y), vh - height - CARD_MARGIN);
+  const centeredLeft = rect.left + rect.width / 2 - width / 2;
 
-  const side =
+  const spots = {
+    right: {
+      fits: rect.right + CARD_MARGIN + width <= vw - CARD_MARGIN,
+      left: rect.right + CARD_MARGIN,
+      top: clampTop(rect.top),
+    },
+    bottom: {
+      fits: rect.bottom + CARD_MARGIN + height <= vh - CARD_MARGIN,
+      left: clampLeft(centeredLeft),
+      top: rect.bottom + CARD_MARGIN,
+    },
+    top: {
+      fits: rect.top - CARD_MARGIN - height >= CARD_MARGIN,
+      left: clampLeft(centeredLeft),
+      top: rect.top - CARD_MARGIN - height,
+    },
+    left: {
+      fits: rect.left - CARD_MARGIN - width >= CARD_MARGIN,
+      left: rect.left - CARD_MARGIN - width,
+      top: clampTop(rect.top),
+    },
+  } as const;
+
+  const preferred =
     placement === 'right' || placement === 'bottom'
       ? placement
       : rect.left < 360
         ? 'right'
         : 'bottom';
+  const order = [
+    preferred,
+    ...(['right', 'bottom', 'top', 'left'] as const).filter((s) => s !== preferred),
+  ];
+  const spot = order.map((side) => spots[side]).find((candidate) => candidate.fits);
+  if (spot) return { left: clampLeft(spot.left), top: clampTop(spot.top) };
 
-  let left: number;
-  let top: number;
-  if (side === 'right') {
-    left = rect.right + CARD_MARGIN;
-    top = rect.top;
-  } else {
-    left = rect.right - width;
-    top = rect.bottom + CARD_MARGIN;
-  }
-
-  // Keep Back / Next on-screen: flip above the target if it would overflow.
-  if (top + height > vh - CARD_MARGIN) {
-    const aboveTop = rect.top - height - CARD_MARGIN;
-    top = aboveTop >= CARD_MARGIN ? aboveTop : vh - height - CARD_MARGIN;
-  }
-
-  left = Math.min(Math.max(CARD_MARGIN, left), vw - width - CARD_MARGIN);
-  top = Math.min(Math.max(CARD_MARGIN, top), vh - height - CARD_MARGIN);
-  return { left, top };
+  // Nothing fits: overlay the lower part of the target.
+  return { left: clampLeft(centeredLeft), top: clampTop(rect.bottom - height - CARD_MARGIN) };
 }

@@ -56,7 +56,7 @@ export function MyWorkContainer() {
           headings={{ work: 'My tickets', projects: 'My projects' }}
         />
         <PermissionGate permission='feedback.view_shared'>
-          <section aria-labelledby='my-feedback'>
+          <section aria-labelledby='my-feedback' data-tour='mywork-feedback'>
             <h2 id='my-feedback' className='mb-3 text-h2 text-fg'>
               Feedback shared with me
             </h2>

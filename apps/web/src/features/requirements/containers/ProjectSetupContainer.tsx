@@ -174,7 +174,7 @@ export function ProjectSetupContainer({
           permission='projects.edit'
           fallback={
             <p className='text-body text-fg-muted'>
-              Your role can view this project but not change it.
+              These details are view-only.
             </p>
           }
         >
@@ -196,7 +196,7 @@ export function ProjectSetupContainer({
           permission='projects.edit'
           fallback={
             <p className='text-body text-fg-muted'>
-              Your role can view this project but not change it.
+              These details are view-only.
             </p>
           }
         >

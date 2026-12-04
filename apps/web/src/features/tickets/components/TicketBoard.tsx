@@ -93,7 +93,7 @@ export function TicketBoard({
   };
 
   return (
-    <div className='space-y-3'>
+    <div data-tour='tickets-board' className='space-y-3'>
       {emptyCount > 0 ? (
         <div className='flex justify-end max-lg:hidden'>
           <Button

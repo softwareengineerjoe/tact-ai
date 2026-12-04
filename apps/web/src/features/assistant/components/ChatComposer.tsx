@@ -45,12 +45,25 @@ export function ChatComposer({ onSend, isSending = false, onStartOver }: ChatCom
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const canSend = value.trim() !== "" && !isSending;
 
-  // Auto-grow up to the CSS max-height.
+  // Auto-grow up to the CSS max-height. Re-measure when the width changes too
+  // (the panel slides in, phones rotate), so a wrapped placeholder is never cut.
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [value]);
 
   const submit = () => {

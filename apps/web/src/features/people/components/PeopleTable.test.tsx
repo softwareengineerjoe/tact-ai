@@ -45,6 +45,20 @@ function makeEmployee(overrides: Partial<Employee>): Employee {
 }
 
 describe('PeopleTable', () => {
+  it('repeats only exceptional statuses on the name row for phones', () => {
+    renderTable(
+      <PeopleTable
+        employees={[
+          makeEmployee({ id: 'a' }),
+          makeEmployee({ id: 'b', display_name: 'Liam Cruz', employment_status: 'on_leave' }),
+        ]}
+      />,
+    );
+    // Active shows once (desktop column); On leave also shows on the phone name row.
+    expect(screen.getAllByText('Active')).toHaveLength(1);
+    expect(screen.getAllByText('On leave')).toHaveLength(2);
+  });
+
   it('renders one row per person with role, department and status', () => {
     renderTable(<PeopleTable employees={[makeEmployee({})]} />);
 

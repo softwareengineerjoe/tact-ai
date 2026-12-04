@@ -14,7 +14,7 @@ interface ProjectOverviewCardProps {
 }
 
 const SECTION_LINK =
-  'rounded-sm text-label text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'inline-flex min-h-6 items-center rounded-sm text-label text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 /** Presentational project health snapshot: progress, health, staffing, tickets. */
 export function ProjectOverviewCard({ projectId, overview }: ProjectOverviewCardProps) {
@@ -64,7 +64,7 @@ export function ProjectOverviewCard({ projectId, overview }: ProjectOverviewCard
               Open team builder
             </Link>
           </div>
-          <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+          <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2'>
             <StatCard label='Roles required' value={staffing.required_headcount} />
             <StatCard label='Roles filled' value={staffing.filled_headcount} />
             <StatCard
@@ -88,7 +88,7 @@ export function ProjectOverviewCard({ projectId, overview }: ProjectOverviewCard
             </Link>
           </PermissionGate>
         </div>
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard label='Open' value={tickets.open} />
           <StatCard label='Done' value={tickets.done} />
           <StatCard

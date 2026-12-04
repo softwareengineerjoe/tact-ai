@@ -19,7 +19,7 @@ export function AssistantWelcome({ onPick }: AssistantWelcomeProps) {
       <AssistantAvatar size={56} />
       <h2 className='mt-4 text-h2 text-fg'>Hi, I&rsquo;m Tia</h2>
       <p className='mt-1 max-w-md text-body text-fg-muted'>
-        I&rsquo;m the TACT AI assistant. I can only use what your role can see.
+        What can I help you with today?
       </p>
 
       {prompts.length > 0 ? (

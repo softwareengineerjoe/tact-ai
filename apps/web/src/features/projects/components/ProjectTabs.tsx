@@ -19,5 +19,9 @@ export function ProjectTabs({ projectId }: ProjectTabsProps) {
     end: section.key === 'overview',
     hidden: section.permission ? !has(section.permission) : false,
   }));
-  return <Tabs items={items} aria-label='Project sections' />;
+  return (
+    <div data-tour='project-tabs'>
+      <Tabs items={items} aria-label='Project sections' />
+    </div>
+  );
 }

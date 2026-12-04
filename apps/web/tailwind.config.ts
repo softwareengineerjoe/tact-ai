@@ -94,7 +94,7 @@ export default {
         label: ['0.8125rem', { lineHeight: '1rem', fontWeight: '500' }],
         caption: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
         overline: [
-          '0.6875rem',
+          '0.75rem',
           { lineHeight: '1rem', letterSpacing: '0.06em', fontWeight: '600' },
         ],
         metric: [

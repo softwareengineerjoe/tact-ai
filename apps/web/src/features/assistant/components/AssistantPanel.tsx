@@ -1,4 +1,3 @@
-import { getActiveDemoRole, getDemoRoleLabel } from '@/app/auth/demoRole';
 import { Dialog } from '@/components/ui';
 import { useAssistantPanelStore } from '@/stores/assistantPanelStore';
 import { AssistantContainer } from '../containers/AssistantContainer';
@@ -18,7 +17,6 @@ export function AssistantPanel() {
       onClose={close}
       variant='drawer'
       title='Tia'
-      description={`Answering as ${getDemoRoleLabel(getActiveDemoRole())}`}
       bodyClassName='flex min-h-0 flex-col py-4'
     >
       <AssistantContainer className='h-full min-h-0 flex-1' />

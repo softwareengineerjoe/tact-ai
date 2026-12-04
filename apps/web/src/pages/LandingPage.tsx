@@ -92,7 +92,7 @@ export function LandingPage() {
                 href='#choose-role'
                 className={buttonClasses({
                   variant: 'link',
-                  className: 'max-sm:text-center',
+                  className: 'min-h-8 max-sm:text-center',
                 })}
               >
                 or choose a role below

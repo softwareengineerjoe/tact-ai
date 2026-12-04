@@ -107,12 +107,12 @@ export function PeopleTable({ employees, sort, onSortChange }: PeopleTableProps)
           {employees.map((employee, index) => (
             <tr
               key={employee.id}
-              className='relative flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-3 transition-colors first:border-t-0 hover:bg-surface-muted/60 md:table-row md:p-0 md:first:border-t'
+              className='relative flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border px-4 py-3 transition-colors first:border-t-0 hover:bg-surface-muted/60 md:table-row md:p-0 md:first:border-t'
             >
               <td
                 className={`flex w-full items-center gap-3 md:table-cell md:h-14 md:w-auto md:px-4 ${canManage ? 'pr-8 md:pr-4' : ''}`}
               >
-                <span className='flex items-center gap-3'>
+                <span className='flex min-w-0 flex-1 items-center gap-3'>
                   <Avatar name={employee.display_name} />
                   <span className='min-w-0'>
                     <Link
@@ -126,8 +126,15 @@ export function PeopleTable({ employees, sort, onSortChange }: PeopleTableProps)
                     </span>
                   </span>
                 </span>
+                {/* Phones: only an exception (on leave, inactive) is worth the space,
+                    shown on the name row so every row keeps the same shape. */}
+                {employee.employment_status !== 'active' ? (
+                  <span className='shrink-0 md:hidden'>
+                    <EmploymentStatusBadge status={employee.employment_status} />
+                  </span>
+                ) : null}
               </td>
-              <td className='text-body text-fg-body md:table-cell md:px-4'>
+              <td className='pl-11 text-body text-fg-body md:table-cell md:px-4'>
                 {employee.job_title ?? '—'}
               </td>
               <td className='text-body text-fg-muted md:table-cell md:px-4 md:text-fg-body'>
@@ -136,7 +143,7 @@ export function PeopleTable({ employees, sort, onSortChange }: PeopleTableProps)
                 </span>
                 {employee.department ?? '—'}
               </td>
-              <td className='md:table-cell md:px-4'>
+              <td className='hidden md:table-cell md:px-4'>
                 <EmploymentStatusBadge status={employee.employment_status} />
               </td>
               <td className='hidden w-10 px-4 text-fg-subtle md:table-cell'>

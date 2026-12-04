@@ -100,7 +100,7 @@ const ROLES: readonly RoleInfo[] = [
 function RoleCard({ role, current }: { role: RoleInfo; current: boolean }) {
   return (
     <Card as='article' padding='lg' selected={current}>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
+      <div className='flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
           <h3 className='text-h2 text-fg'>{role.name}</h3>
           {current ? <Badge tone='success'>You are viewing as this role</Badge> : null}

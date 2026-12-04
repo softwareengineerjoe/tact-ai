@@ -11,9 +11,14 @@ import {
 } from '@/components/ui';
 import { Card } from '@/components/ui/Card';
 import { useHasPermission } from '@/hooks/usePermissions';
+import { cn } from '@/utils/cn';
 import type { Feedback } from '@/features/feedback/types';
 import { formatDate } from '@/utils/formatDate';
-import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_STATUS_LABELS } from '../utils';
+import {
+  FEEDBACK_CATEGORY_LABELS,
+  FEEDBACK_STATUS_LABELS,
+  canAcknowledgeFeedback,
+} from '../utils';
 import { FeedbackVisibilityBadge } from './FeedbackVisibilityBadge';
 
 interface FeedbackCardProps {
@@ -38,28 +43,26 @@ export function FeedbackCard({
 }: FeedbackCardProps) {
   const { employee } = useSession();
   const has = useHasPermission();
-  // Only the person the feedback is about can acknowledge it.
-  const isRecipient = employee?.id === feedback.employee_id;
-  const canAcknowledge =
-    isRecipient &&
-    has('feedback.acknowledge') &&
-    feedback.visibility !== 'manager_only' &&
-    feedback.status !== 'acknowledged' &&
-    feedback.status !== 'closed';
+  const canAcknowledge = canAcknowledgeFeedback(
+    feedback,
+    employee?.id,
+    has('feedback.acknowledge'),
+  );
   const canEdit = has('feedback.edit');
   const name = feedback.employee_name ?? 'Employee';
 
   return (
     <Card as='article' padding='none' className='group relative flex flex-col gap-2 p-4 shadow-xs'>
-      <div className={canEdit ? 'flex items-center gap-2 pr-6' : 'flex items-center gap-2'}>
+      {/* Phones: the visibility badge always sits under the name, so no name is cut. */}
+      <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', canEdit && 'pr-6')}>
         <Avatar name={name} size='sm' />
-        <h3 className='min-w-0 flex-1 truncate text-sm font-medium text-fg'>{name}</h3>
+        <h3 className='min-w-0 flex-1 basis-[calc(100%-2.5rem)] truncate text-sm font-medium text-fg sm:basis-20'>{name}</h3>
         <FeedbackVisibilityBadge visibility={feedback.visibility} />
       </div>
 
       <p className='whitespace-pre-wrap text-body text-fg-body'>{feedback.body}</p>
 
-      <MetaRow
+      <MetaRow wrap
         end={
           canAcknowledge ? (
             <Button

@@ -27,7 +27,11 @@ export function WeeklyStatusReportView({
   } = report;
 
   return (
-    <article aria-labelledby='report-title' className='space-y-6'>
+    <article
+      aria-labelledby='report-title'
+      data-tour='project-report'
+      className='space-y-6'
+    >
       <header className='flex flex-wrap items-start justify-between gap-3'>
         <div>
           <h2 id='report-title' className='text-h2 text-fg'>
@@ -54,7 +58,7 @@ export function WeeklyStatusReportView({
         <h3 id='report-metrics' className='mb-3 text-h3 text-fg'>
           At a glance
         </h3>
-        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard size='sm' label='Open tickets' value={tickets.open} />
           <StatCard
             size='sm'

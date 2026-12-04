@@ -82,7 +82,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
         title='Projects'
         link={projectsTo ? { to: projectsTo, label: 'View projects' } : undefined}
       >
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-3'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard
             label='Active'
             value={projects.active}
@@ -106,7 +106,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
         title='Tickets'
         link={ticketsTo ? { to: ticketsTo, label: 'View tickets' } : undefined}
       >
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard
             label='Open'
             value={tickets.open}
@@ -139,7 +139,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
         title='People'
         link={peopleTo ? { to: peopleTo, label: 'View people' } : undefined}
       >
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard
             label='Available'
             value={people.available}
@@ -173,7 +173,7 @@ export function DashboardOverview({ data }: DashboardOverviewProps) {
 
   return (
     <div className='space-y-8'>
-      <section aria-labelledby='dashboard-attention-title'>
+      <section aria-labelledby='dashboard-attention-title' data-tour='dashboard-attention'>
         <h2 id='dashboard-attention-title' className='mb-3 text-h2 text-fg'>
           Needs attention
         </h2>
@@ -234,7 +234,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       </Chip>
       <span className='min-w-0 flex-1'>
         <span className='block text-body font-medium text-fg'>{item.text}</span>
-        <span className='block truncate text-caption text-fg-muted'>
+        <span className='block text-caption text-fg-muted sm:truncate'>
           {item.context}
         </span>
       </span>
@@ -279,7 +279,7 @@ function Section({
         {link ? (
           <Link
             to={link.to}
-            className='rounded-sm text-label text-primary hover:underline'
+            className='inline-flex min-h-6 items-center rounded-sm text-label text-primary hover:underline'
           >
             {link.label}
           </Link>
