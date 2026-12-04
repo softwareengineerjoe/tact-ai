@@ -36,6 +36,7 @@ class ProjectRepository:
         offset: int,
         status: str | None = None,
         search: str | None = None,
+        project_ids: frozenset[uuid.UUID] | None = None,
     ) -> tuple[list[Project], int]:
         conditions = [
             Project.organization_id == organization_id,
@@ -45,6 +46,8 @@ class ProjectRepository:
             conditions.append(Project.status == status)
         if search:
             conditions.append(Project.name.ilike(f"%{search}%"))
+        if project_ids is not None:
+            conditions.append(Project.id.in_(project_ids))
 
         total = await self._session.scalar(
             select(func.count()).select_from(Project).where(*conditions)

@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn';
+import { AlertTriangleIcon } from '@/components/icons';
 import type { ChatMessage } from '@/features/assistant/types';
 import { AssistantAvatar } from './AssistantAvatar';
 import { RichText } from './RichText';
@@ -9,62 +9,53 @@ interface ChatMessageBubbleProps {
   isStreaming?: boolean;
 }
 
-/** Presentational chat bubble: user on the right (green wash), assistant on white with the Tia mascot. */
+/**
+ * Presentational message. User: right-aligned soft-green bubble. Assistant: a
+ * small avatar and plain text on the page, with sources under a hairline.
+ */
 export function ChatMessageBubble({
   message,
   isStreaming = false,
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
+
+  if (isUser) {
+    return (
+      <div className='flex justify-end' data-testid='chat-message-user'>
+        <div className='max-w-[80%] rounded-lg rounded-br-sm bg-primary-subtle px-4 py-2.5 text-body-lg text-fg'>
+          <span className='sr-only'>You: </span>
+          <p className='whitespace-pre-wrap'>{message.content}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={cn(
-        'animate-rise-in flex items-end gap-2',
-        isUser ? 'justify-end' : 'justify-start',
-      )}
-      data-testid={`chat-message-${message.role}`}
-    >
-      {!isUser ? (
-        <AssistantAvatar size={32} still className='mb-0.5 shrink-0' />
-      ) : null}
-      <div
-        className={cn(
-          'max-w-[75%] rounded-2xl border p-3.5 text-sm shadow-xs',
-          isUser
-            ? 'rounded-br-sm border-primary/20 bg-primary text-primary-fg'
-            : 'rounded-bl-sm border-border bg-surface text-fg-body',
-        )}
-      >
-        {isUser ? (
-          <p className='whitespace-pre-wrap leading-relaxed'>
-            {message.content}
-          </p>
-        ) : isStreaming ? (
-          <p className='whitespace-pre-wrap leading-relaxed'>
+    <div className='flex items-start gap-3' data-testid='chat-message-assistant'>
+      <AssistantAvatar size={24} className='mt-0.5' />
+      <div className='min-w-0 flex-1 text-body-lg text-fg-body'>
+        <span className='sr-only'>Tia: </span>
+        {isStreaming ? (
+          <p className='whitespace-pre-wrap'>
             {message.content}
             <TypingDots />
           </p>
         ) : (
           <RichText content={message.content} />
         )}
-
-        {message.role === 'assistant' && !isStreaming ? (
-          <AssistantMeta message={message} />
-        ) : null}
+        {!isStreaming ? <AssistantMeta message={message} /> : null}
       </div>
     </div>
   );
 }
 
 /** Three softly bouncing dots shown inline while the assistant is still typing. */
-function TypingDots() {
+export function TypingDots() {
   return (
-    <span
-      className='ml-1 inline-flex items-center gap-0.5 align-middle'
-      aria-label='Assistant is typing'
-    >
-      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.3s]' />
-      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.15s]' />
-      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary/60' />
+    <span className='ml-1 inline-flex items-center gap-0.5 align-middle' aria-hidden>
+      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]' />
+      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.15s]' />
+      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-primary' />
     </span>
   );
 }
@@ -84,7 +75,7 @@ function AssistantMeta({ message }: { message: ChatMessage }) {
   }
 
   return (
-    <div className='mt-2 space-y-1 border-t border-border pt-2 text-xs text-fg-muted'>
+    <div className='mt-3 space-y-1 border-t border-border pt-2 text-caption font-normal text-fg-muted'>
       {message.reasoning_summary ? (
         <p>
           <span className='font-medium'>Reasoning:</span>{' '}
@@ -107,9 +98,12 @@ function AssistantMeta({ message }: { message: ChatMessage }) {
       ) : null}
 
       {hasWarnings ? (
-        <ul className='list-inside list-disc text-warning' role='status'>
+        <ul className='space-y-1 text-warning'>
           {message.warnings?.map((warning) => (
-            <li key={warning}>{warning}</li>
+            <li key={warning} className='flex items-start gap-1.5'>
+              <AlertTriangleIcon className='mt-px h-4 w-4' />
+              <span>{warning}</span>
+            </li>
           ))}
         </ul>
       ) : null}

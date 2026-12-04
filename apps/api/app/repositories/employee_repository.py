@@ -1,6 +1,7 @@
 """Org-scoped, soft-delete-aware persistence for employees."""
 
 import uuid
+from typing import Any
 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,17 @@ class EmployeeRepository:
         result: Employee | None = await self._session.scalar(stmt)
         return result
 
+    @staticmethod
+    def _order_by(sort: str) -> list[Any]:
+        """Whitelisted ordering; ``Employee.id`` last keeps paging stable."""
+        if sort in ("department", "-department"):
+            dept = (
+                Employee.department.desc() if sort == "-department" else Employee.department.asc()
+            )
+            return [dept.nulls_last(), Employee.display_name.asc(), Employee.id.asc()]
+        name = Employee.display_name.desc() if sort == "-name" else Employee.display_name.asc()
+        return [name, Employee.id.asc()]
+
     async def list_page(
         self,
         organization_id: uuid.UUID,
@@ -36,6 +48,7 @@ class EmployeeRepository:
         search: str | None = None,
         department: str | None = None,
         employment_status: str | None = None,
+        sort: str = "name",
     ) -> tuple[list[Employee], int]:
         conditions = [
             Employee.organization_id == organization_id,
@@ -48,6 +61,7 @@ class EmployeeRepository:
                     Employee.display_name.ilike(like),
                     Employee.email.ilike(like),
                     Employee.employee_code.ilike(like),
+                    Employee.job_title.ilike(like),
                 )
             )
         if department:
@@ -61,12 +75,26 @@ class EmployeeRepository:
         stmt = (
             select(Employee)
             .where(*conditions)
-            .order_by(Employee.display_name.asc())
+            .order_by(*self._order_by(sort))
             .limit(limit)
             .offset(offset)
         )
         items = list(await self._session.scalars(stmt))
         return items, total or 0
+
+    async def list_departments(self, organization_id: uuid.UUID) -> list[str]:
+        stmt = (
+            select(Employee.department)
+            .where(
+                Employee.organization_id == organization_id,
+                Employee.deleted_at.is_(None),
+                Employee.department.is_not(None),
+                Employee.department != "",
+            )
+            .distinct()
+            .order_by(Employee.department.asc())
+        )
+        return [d for d in await self._session.scalars(stmt) if d]
 
     async def add(self, employee: Employee) -> Employee:
         self._session.add(employee)
@@ -77,6 +105,15 @@ class EmployeeRepository:
         stmt = select(Employee).where(
             Employee.organization_id == organization_id,
             Employee.employee_code == employee_code,
+            Employee.deleted_at.is_(None),
+        )
+        result: Employee | None = await self._session.scalar(stmt)
+        return result
+
+    async def get_by_email(self, organization_id: uuid.UUID, email: str) -> Employee | None:
+        stmt = select(Employee).where(
+            Employee.organization_id == organization_id,
+            func.lower(Employee.email) == email.lower(),
             Employee.deleted_at.is_(None),
         )
         result: Employee | None = await self._session.scalar(stmt)

@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import type { EmploymentStatus } from '@/features/people/types';
 
 const STATUS_LABEL: Record<EmploymentStatus, string> = {
@@ -9,12 +9,12 @@ const STATUS_LABEL: Record<EmploymentStatus, string> = {
   archived: 'Archived',
 };
 
-const STATUS_TONE: Record<EmploymentStatus, string> = {
-  active: 'bg-primary-subtle text-primary',
-  inactive: 'bg-surface-muted text-fg-muted',
-  on_leave: 'bg-[#FBF3E0] text-warning',
-  unavailable: 'bg-[#FBF3E0] text-warning',
-  archived: 'bg-surface-muted text-fg-muted',
+const STATUS_TONE: Record<EmploymentStatus, BadgeTone> = {
+  active: 'success',
+  inactive: 'neutral',
+  on_leave: 'warning',
+  unavailable: 'warning',
+  archived: 'neutral',
 };
 
 interface EmploymentStatusBadgeProps {
@@ -27,15 +27,8 @@ export function EmploymentStatusBadge({
   className,
 }: EmploymentStatusBadgeProps) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        STATUS_TONE[status],
-        className,
-      )}
-    >
-      <span aria-hidden className='h-1.5 w-1.5 rounded-full bg-current' />
+    <Badge tone={STATUS_TONE[status]} className={className}>
       {STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }

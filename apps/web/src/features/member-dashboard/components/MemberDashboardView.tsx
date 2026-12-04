@@ -1,155 +1,127 @@
 import { Link } from 'react-router-dom';
 
-import { MetricCard } from '@/features/dashboard';
+import { TicketIcon } from '@/components/icons';
+import { Card, CardHeader, DueDate, MetaItem, MetaRow, StatCard } from '@/components/ui';
+import { cardClasses } from '@/components/ui/cardClasses';
+import { EmptyState } from '@/components/shared';
 import { ProjectStatusBadge } from '@/features/projects';
 import type { MemberDashboard } from '@/features/member-dashboard/types';
+import { ALLOCATION_LABEL } from '../utils';
 
 interface MemberDashboardViewProps {
   data: MemberDashboard;
+  /**
+   * Section headings. Default to the third-person "Work" / "Projects" used when
+   * viewing someone else; a self view passes "My work" / "My projects".
+   */
+  headings?: {
+    work?: string;
+    projects?: string;
+  };
 }
 
-const ALLOCATION_LABEL: Record<
-  MemberDashboard['allocation']['status'],
-  string
-> = {
-  available: 'Available',
-  partially_available: 'Partially available',
-  fully_allocated: 'Fully allocated',
-  overallocated: 'Overallocated',
-  unavailable: 'Unavailable',
-  unknown: 'Unknown',
-};
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-/** Presentational team-member dashboard: work, allocation, feedback (FR-016). Pure. */
-export function MemberDashboardView({ data }: MemberDashboardViewProps) {
+/**
+ * Presentational person dashboard: work, allocation, projects, deadlines
+ * (FR-016). Pure. Allocation figures are percentages of one person's time.
+ */
+export function MemberDashboardView({ data, headings }: MemberDashboardViewProps) {
   const { allocation, projects, tickets, upcoming_deadlines, feedback } = data;
+  const workHeading = headings?.work ?? 'Work';
+  const projectsHeading = headings?.projects ?? 'Projects';
+
   return (
-    <div className='space-y-6'>
+    <div className='space-y-8'>
       <section aria-labelledby='member-work'>
-        <h2
-          id='member-work'
-          className='mb-3 text-sm font-semibold text-fg-muted'
-        >
-          My work
+        <h2 id='member-work' className='mb-3 text-h2 text-fg'>
+          {workHeading}
         </h2>
-        <div className='grid grid-cols-2 gap-4 md:grid-cols-4'>
-          <MetricCard label='Open tickets' value={tickets.open} />
-          <MetricCard
-            label='Blocked'
-            value={tickets.blocked}
-            tone={tickets.blocked > 0 ? 'danger' : 'default'}
-          />
-          <MetricCard
-            label='Overdue'
-            value={tickets.overdue}
-            tone={tickets.overdue > 0 ? 'danger' : 'default'}
-          />
-          <MetricCard
-            label='Review requests'
-            value={tickets.review_requests}
-            tone={tickets.review_requests > 0 ? 'warning' : 'default'}
-          />
+        <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+          <StatCard label='Open tickets' value={tickets.open} />
+          <StatCard label='Blocked' value={tickets.blocked} tone='danger' />
+          <StatCard label='Overdue' value={tickets.overdue} tone='danger' />
+          <StatCard label='Review requests' value={tickets.review_requests} tone='warning' />
         </div>
       </section>
 
       <section aria-labelledby='member-allocation'>
-        <h2
-          id='member-allocation'
-          className='mb-3 text-sm font-semibold text-fg-muted'
-        >
+        <h2 id='member-allocation' className='mb-3 text-h2 text-fg'>
           Allocation
         </h2>
-        <div className='grid grid-cols-2 gap-4 md:grid-cols-3'>
-          <MetricCard
-            label='Confirmed'
-            value={allocation.confirmed_percent}
+        <div className='grid grid-cols-2 gap-4 lg:grid-cols-3'>
+          <StatCard
+            label='Allocated now'
+            value={`${allocation.confirmed_percent}%`}
             hint={ALLOCATION_LABEL[allocation.status]}
           />
-          <MetricCard
-            label='Remaining'
-            value={allocation.remaining_percent}
-            tone={allocation.remaining_percent <= 0 ? 'danger' : 'success'}
-            hint='Over the next 90 days'
+          <StatCard
+            label='Free capacity'
+            value={`${allocation.remaining_percent}%`}
+            hint='Next 90 days'
           />
-          <MetricCard label='Shared feedback' value={feedback.shared_count} />
+          <StatCard label='Shared feedback' value={feedback.shared_count} />
         </div>
       </section>
 
       <div className='grid gap-6 lg:grid-cols-2'>
-        <section aria-labelledby='member-projects'>
-          <h2
-            id='member-projects'
-            className='mb-3 text-sm font-semibold text-fg-muted'
-          >
-            My projects
-          </h2>
+        <Card as='section' aria-labelledby='member-projects'>
+          <CardHeader id='member-projects' title={projectsHeading} />
           {projects.length === 0 ? (
-            <p className='rounded-lg border border-border bg-surface p-4 text-sm text-fg-muted'>
-              Not currently assigned to a project.
-            </p>
+            <EmptyState inline title='Not currently assigned to a project.' />
           ) : (
             <ul className='space-y-2'>
               {projects.map((project) => (
-                <li
-                  key={project.project_id}
-                  className='flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 shadow-xs'
-                >
-                  <div className='min-w-0'>
-                    <Link
-                      to={`/projects/${project.project_id}`}
-                      className='truncate font-medium text-fg hover:text-primary'
-                    >
-                      {project.name}
-                    </Link>
-                    <p className='mt-1'>
+                <li key={project.project_id}>
+                  <Link
+                    to={`/projects/${project.project_id}`}
+                    className={cardClasses({
+                      padding: 'none',
+                      interactive: true,
+                      className: 'flex flex-col gap-2 p-3 shadow-xs',
+                    })}
+                  >
+                    <span className='flex items-start justify-between gap-2'>
+                      <span className='line-clamp-2 min-w-0 text-sm font-medium text-fg'>
+                        {project.name}
+                      </span>
                       <ProjectStatusBadge status={project.status} />
-                    </p>
-                  </div>
-                  <span className='shrink-0 text-sm font-semibold tabular-nums text-fg'>
-                    {project.allocation_percent}%
-                  </span>
+                    </span>
+                    <MetaRow>
+                      <MetaItem chip label='Allocation'>
+                        <span className='tabular-nums'>{project.allocation_percent}% allocated</span>
+                      </MetaItem>
+                    </MetaRow>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Card>
 
-        <section aria-labelledby='member-deadlines'>
-          <h2
-            id='member-deadlines'
-            className='mb-3 text-sm font-semibold text-fg-muted'
-          >
-            Upcoming deadlines
-          </h2>
+        <Card as='section' aria-labelledby='member-deadlines'>
+          <CardHeader id='member-deadlines' title='Upcoming deadlines' />
           {upcoming_deadlines.length === 0 ? (
-            <p className='rounded-lg border border-border bg-surface p-4 text-sm text-fg-muted'>
-              No deadlines in the next two weeks.
-            </p>
+            <EmptyState inline title='No deadlines in the next two weeks.' />
           ) : (
             <ul className='space-y-2'>
               {upcoming_deadlines.map((deadline) => (
                 <li
                   key={deadline.ticket_id}
-                  className='flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 shadow-xs'
+                  className={cardClasses({ padding: 'none', className: 'flex flex-col gap-2 p-3 shadow-xs' })}
                 >
-                  <span className='min-w-0 truncate text-sm text-fg-body'>
-                    {deadline.title}
+                  <span className='flex items-start gap-2'>
+                    <TicketIcon aria-hidden className='mt-0.5 h-4 w-4 shrink-0 text-fg-muted' />
+                    <span className='line-clamp-2 min-w-0 text-sm font-medium text-fg'>
+                      {deadline.title}
+                    </span>
                   </span>
-                  <span className='shrink-0 text-xs font-medium text-fg-muted'>
-                    {formatDate(deadline.due_date)}
-                  </span>
+                  <MetaRow>
+                    <DueDate date={deadline.due_date} />
+                  </MetaRow>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );

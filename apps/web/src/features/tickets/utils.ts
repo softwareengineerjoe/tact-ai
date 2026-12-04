@@ -1,8 +1,4 @@
-import type {
-  TicketPriority,
-  TicketStatus,
-  TicketType,
-} from '@/features/tickets/types';
+import type { TicketPriority, TicketStatus, TicketType } from '@/features/tickets/types';
 
 export const TICKET_TYPE_LABELS: Record<TicketType, string> = {
   epic: 'Epic',
@@ -25,8 +21,8 @@ export const BOARD_COLUMNS: readonly TicketStatus[] = [
   'backlog',
   'ready',
   'in_progress',
-  'blocked',
   'in_review',
+  'blocked',
   'done',
 ];
 
@@ -69,7 +65,6 @@ export function isTicketOverdue(
   return new Date(ticket.due_date).getTime() < now.getTime();
 }
 
-
 // Legal next statuses per the service state machine (kept in sync with backend).
 export const ALLOWED_NEXT: Record<TicketStatus, readonly TicketStatus[]> = {
   backlog: ['ready', 'cancelled'],
@@ -80,3 +75,54 @@ export const ALLOWED_NEXT: Record<TicketStatus, readonly TicketStatus[]> = {
   done: [],
   cancelled: [],
 };
+
+/** The linear workflow shown in the drawer stepper (Blocked/Cancelled are overlays). */
+export const WORKFLOW_STEPS: readonly TicketStatus[] = [
+  'backlog',
+  'ready',
+  'in_progress',
+  'in_review',
+  'done',
+];
+
+// Verb label for the single "next step" button, per current status.
+const NEXT_STEP: Partial<Record<TicketStatus, { to: TicketStatus; label: string }>> = {
+  backlog: { to: 'ready', label: 'Mark ready' },
+  ready: { to: 'in_progress', label: 'Start progress' },
+  in_progress: { to: 'in_review', label: 'Send to review' },
+  in_review: { to: 'done', label: 'Mark done' },
+  blocked: { to: 'in_progress', label: 'Unblock' },
+};
+
+/** The primary forward action for a status, or null (done/cancelled). */
+export function nextStepFor(
+  status: TicketStatus,
+): { to: TicketStatus; label: string } | null {
+  const step = NEXT_STEP[status];
+  return step && ALLOWED_NEXT[status].includes(step.to) ? step : null;
+}
+
+/** Screen-reader sentence for a status change result. */
+export function movedMessage(title: string, status: TicketStatus): string {
+  return `Moved "${title}" to ${STATUS_LABELS[status]}`;
+}
+
+/** "Liam O'Brien" -> "Liam O."; a single name is kept as is. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const last = parts[parts.length - 1] ?? '';
+  return parts.length < 2 || last === '' ? name.trim() : `${parts[0]} ${last[0]}.`;
+}
+
+/** "Priya Nair" -> "P. Nair" (compact reviewer form). */
+export function initialLast(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0] ?? '';
+  return parts.length < 2 || first === '' ? name.trim() : `${first[0]}. ${parts[parts.length - 1]}`;
+}
+
+/** Overline project label: drops a redundant leading "Project ". */
+export function projectOverline(name: string): string {
+  const stripped = name.replace(/^project\s+/i, '');
+  return stripped === '' ? name : stripped;
+}

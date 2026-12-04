@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { cn } from '@/utils/cn';
+import { Button } from '@/components/ui/Button';
+import { Field, Select, Textarea } from '@/components/ui/Field';
+import { useFocusFirstInvalid } from '@/features/projects';
 import type {
   FeedbackCategory,
   FeedbackVisibility,
@@ -45,7 +47,10 @@ const VISIBILITIES: FeedbackVisibility[] = [
   'hr_partner',
 ];
 
-/** Inline feedback form (create or edit). Matches the project-setup pattern (no modal). */
+/**
+ * Inline feedback form (create or edit). Validates on submit, then moves focus
+ * to the first invalid field; Submit is never disabled for validity.
+ */
 export function FeedbackForm({
   employees,
   initialValues,
@@ -64,152 +69,115 @@ export function FeedbackForm({
     initialValues?.visibility ?? 'manager_only',
   );
   const [body, setBody] = useState(initialValues?.body ?? '');
-  const [bodyError, setBodyError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ employee?: string; body?: string }>(
+    {},
+  );
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid({
+    focusOnMount: true,
+  });
 
   const showEmployeePicker = employees !== undefined;
-  const canSubmit =
-    (!showEmployeePicker || employeeId !== '') &&
-    body.trim() !== '' &&
-    !isPending;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (body.trim() === '') {
-      setBodyError('Feedback is required');
+    const next: typeof errors = {};
+    if (showEmployeePicker && employeeId === '') {
+      next.employee = 'Choose who this feedback is for.';
+    }
+    if (body.trim() === '') next.body = 'Feedback is required.';
+    if (next.employee || next.body) {
+      setErrors(next);
+      focusFirstInvalid();
       return;
     }
-    if (!canSubmit) return;
-    setBodyError(null);
+    setErrors({});
     onSubmit({ employeeId, category, visibility, body: body.trim() });
   };
 
-  const inputClass = cn(
-    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm',
-    'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
-  );
-
   return (
-    <form onSubmit={handleSubmit} noValidate className='space-y-4'>
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className='max-w-[720px] space-y-5'
+    >
       {showEmployeePicker ? (
-        <div>
-          <label
-            htmlFor='feedback-employee'
-            className='block text-sm font-medium text-fg'
-          >
-            Employee
-          </label>
-          <select
-            id='feedback-employee'
-            value={employeeId}
-            onChange={(event) => setEmployeeId(event.target.value)}
-            className={cn(inputClass, 'mt-1')}
-          >
-            {employees.length === 0 ? (
-              <option value=''>No employees</option>
-            ) : null}
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.display_name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Field label='Employee' required error={errors.employee}>
+          {(control) => (
+            <Select
+              {...control}
+              value={employeeId}
+              onChange={(event) => setEmployeeId(event.target.value)}
+            >
+              {employees.length === 0 ? (
+                <option value=''>No employees</option>
+              ) : null}
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.display_name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       ) : null}
 
-      <div className='grid gap-4 sm:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='feedback-category'
-            className='block text-sm font-medium text-fg'
-          >
-            Category
-          </label>
-          <select
-            id='feedback-category'
-            value={category}
-            onChange={(event) =>
-              setCategory(event.target.value as FeedbackCategory)
-            }
-            className={cn(inputClass, 'mt-1')}
-          >
-            {CATEGORIES.map((value) => (
-              <option key={value} value={value}>
-                {FEEDBACK_CATEGORY_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor='feedback-visibility'
-            className='block text-sm font-medium text-fg'
-          >
-            Visibility
-          </label>
-          <select
-            id='feedback-visibility'
-            value={visibility}
-            onChange={(event) =>
-              setVisibility(event.target.value as FeedbackVisibility)
-            }
-            className={cn(inputClass, 'mt-1')}
-          >
-            {VISIBILITIES.map((value) => (
-              <option key={value} value={value}>
-                {FEEDBACK_VISIBILITY_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label
-          htmlFor='feedback-body'
-          className='block text-sm font-medium text-fg'
-        >
-          Feedback
-        </label>
-        <textarea
-          id='feedback-body'
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          aria-invalid={!!bodyError}
-          aria-describedby={bodyError ? 'feedback-body-error' : undefined}
-          rows={4}
-          maxLength={8000}
-          className={cn(
-            'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm',
-            'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
+      <div className='grid gap-5 sm:grid-cols-2'>
+        <Field label='Category'>
+          {(control) => (
+            <Select
+              {...control}
+              value={category}
+              onChange={(event) =>
+                setCategory(event.target.value as FeedbackCategory)
+              }
+            >
+              {CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {FEEDBACK_CATEGORY_LABELS[value]}
+                </option>
+              ))}
+            </Select>
           )}
-        />
-        {bodyError ? (
-          <p
-            id='feedback-body-error'
-            role='alert'
-            className='mt-1 text-xs text-danger'
-          >
-            {bodyError}
-          </p>
-        ) : null}
+        </Field>
+        <Field label='Visibility'>
+          {(control) => (
+            <Select
+              {...control}
+              value={visibility}
+              onChange={(event) =>
+                setVisibility(event.target.value as FeedbackVisibility)
+              }
+            >
+              {VISIBILITIES.map((value) => (
+                <option key={value} value={value}>
+                  {FEEDBACK_VISIBILITY_LABELS[value]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       </div>
 
-      <div className='flex items-center gap-2'>
-        <button
-          type='submit'
-          disabled={!canSubmit}
-          className='h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-60'
-        >
-          {isPending ? 'Saving…' : submitLabel}
-        </button>
-        <button
-          type='button'
-          onClick={onCancel}
-          disabled={isPending}
-          className='h-10 rounded-md border border-border px-4 text-sm font-medium text-fg hover:bg-surface-muted disabled:opacity-50'
-        >
+      <Field label='Feedback' required error={errors.body}>
+        {(control) => (
+          <Textarea
+            {...control}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            rows={4}
+            maxLength={8000}
+          />
+        )}
+      </Field>
+
+      <div className='flex items-center justify-end gap-2 border-t border-border pt-5'>
+        <Button variant='secondary' onClick={onCancel} disabled={isPending}>
           Cancel
-        </button>
+        </Button>
+        <Button type='submit' variant='primary' loading={isPending}>
+          {isPending ? 'Saving…' : submitLabel}
+        </Button>
       </div>
     </form>
   );

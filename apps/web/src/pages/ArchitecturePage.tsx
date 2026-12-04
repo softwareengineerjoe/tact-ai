@@ -1,5 +1,4 @@
-import { PageHeader } from '@/components/shared';
-import { CompassIcon } from '@/components/icons';
+import { ChevronDownIcon } from '@/components/icons';
 
 /**
  * Static reference that shows the MVP architecture as a top-down diagram: the
@@ -178,8 +177,8 @@ function DiagramCard({
       }
     >
       <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1'>
-        <h3 className='text-sm font-semibold text-fg'>{node.title}</h3>
-        <span className='text-[11px] font-medium text-primary'>
+        <h3 className='text-h3 text-fg'>{node.title}</h3>
+        <span className='text-caption text-primary'>
           {node.tech}
         </span>
       </div>
@@ -194,24 +193,22 @@ function DiagramCard({
 function Connector({ label }: { label: string }) {
   return (
     <div className='flex flex-col items-center py-1' aria-hidden>
-      <span className='text-[10px] font-medium uppercase tracking-wide text-fg-muted'>
-        {label}
-      </span>
-      <span className='mt-0.5 text-fg-muted'>↓</span>
+      <span className='text-overline uppercase text-fg-muted'>{label}</span>
+      <ChevronDownIcon className='mt-0.5 h-4 w-4 text-fg-muted' />
     </div>
   );
 }
 
-export function ArchitecturePage() {
+/** Body of the "Architecture" tab on the About page. */
+export function ArchitectureReference() {
   return (
-    <main aria-labelledby='architecture-title'>
-      <PageHeader
-        id='architecture-title'
-        eyebrow='System design'
-        icon={<CompassIcon className='h-5 w-5' />}
-        title='MVP architecture'
-        description='TACT AI helps managers build and run project teams — staffing, capacity, tickets, and feedback in one place. It runs standalone as a React + FastAPI app with a read-only AI layer, and adds optional, per-feature integrations as it grows.'
-      />
+    <div className='pt-6'>
+      <p className='mb-6 max-w-[65ch] text-body text-fg-muted'>
+        TACT AI helps managers build and run project teams: staffing, capacity,
+        tickets, and feedback in one place. It runs standalone as a React +
+        FastAPI app with a read-only AI layer, and adds optional, per-feature
+        integrations as it grows.
+      </p>
 
       {/* Top-down architecture diagram */}
       <section aria-label='Architecture diagram' className='mx-auto max-w-3xl'>
@@ -236,14 +233,19 @@ export function ArchitecturePage() {
 
       {/* Optional per-feature integrations */}
       <section aria-labelledby='integrations-title' className='mt-10'>
-        <h2 id='integrations-title' className='text-lg font-semibold text-fg'>
+        <h2 id='integrations-title' className='text-h2 text-fg'>
           Optional integrations
         </h2>
         <p className='mt-1 text-sm text-fg-muted'>
           Every core feature works standalone. These providers can be configured
           per feature — CSV/XLSX import ships in the MVP; the rest are planned.
         </p>
-        <div className='mt-4 overflow-x-auto rounded-lg border border-border bg-surface shadow-xs'>
+        <div
+          role='region'
+          aria-label='Optional integrations table'
+          tabIndex={0}
+          className='mt-4 overflow-x-auto rounded-lg border border-border bg-surface shadow-xs'
+        >
           <table className='w-full min-w-[36rem] text-left text-sm'>
             <thead>
               <tr className='border-b border-border bg-surface-muted text-xs uppercase tracking-wide text-fg-muted'>
@@ -286,7 +288,7 @@ export function ArchitecturePage() {
 
       {/* How it's deployed today — transparency */}
       <section aria-labelledby='deployment-title' className='mt-10'>
-        <h2 id='deployment-title' className='text-lg font-semibold text-fg'>
+        <h2 id='deployment-title' className='text-h2 text-fg'>
           How it’s deployed today
         </h2>
         <p className='mt-1 text-sm text-fg-muted'>
@@ -307,8 +309,8 @@ export function ArchitecturePage() {
               key={row.layer}
               className='rounded-lg border border-border bg-surface p-4 shadow-xs'
             >
-              <h3 className='text-sm font-semibold text-fg'>{row.layer}</h3>
-              <p className='mt-0.5 text-[11px] font-medium text-primary'>
+              <h3 className='text-h3 text-fg'>{row.layer}</h3>
+              <p className='mt-0.5 text-caption text-primary'>
                 {row.hosting}
               </p>
               <p className='mt-1.5 text-xs leading-relaxed text-fg-muted'>
@@ -323,6 +325,6 @@ export function ArchitecturePage() {
           is planned for later phases.
         </p>
       </section>
-    </main>
+    </div>
   );
 }

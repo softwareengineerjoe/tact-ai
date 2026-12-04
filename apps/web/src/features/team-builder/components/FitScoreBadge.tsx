@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 
 interface FitScoreBadgeProps {
   score: number;
@@ -7,27 +7,17 @@ interface FitScoreBadgeProps {
 
 /**
  * Project Fit Score badge (MASTER FR-009). Tone is a visual aid only and is
- * always paired with the numeric label — never color alone (DESIGN_GUIDELINES).
+ * always paired with the numeric label, never colour alone (DESIGN_GUIDELINES).
  */
 export function FitScoreBadge({ score, className }: FitScoreBadgeProps) {
-  const tone =
-    score >= 80
-      ? 'bg-primary-subtle text-primary'
-      : score >= 60
-        ? 'bg-[#FBF3E0] text-warning'
-        : 'bg-surface-muted text-fg-muted';
-
+  const tone: BadgeTone =
+    score >= 80 ? 'success' : score >= 60 ? 'warning' : 'neutral';
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
-        tone,
-        className,
-      )}
-    >
-      <span aria-hidden className='h-1.5 w-1.5 rounded-full bg-current' />
-      {score}
-      <span className='sr-only'> Project Fit Score</span>
-    </span>
+    <Badge tone={tone} className={className}>
+      <span>
+        Fit <span className='tabular-nums'>{score}</span>
+      </span>
+      <span className='sr-only'> out of 100, Project Fit Score</span>
+    </Badge>
   );
 }

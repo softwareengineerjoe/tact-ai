@@ -42,18 +42,22 @@ describe('ContributionSummary', () => {
     ];
     render(<ContributionSummary tickets={tickets} />);
 
-    const completed = screen.getByText('Completed tickets').closest('div');
+    const completed = screen.getByText('Completed tickets').closest('div.flex-col');
     expect(completed).toHaveTextContent('1');
-    const blocked = screen.getByText('Blocked tickets').closest('div');
+    const blocked = screen.getByText('Blocked tickets').closest('div.flex-col');
     expect(blocked).toHaveTextContent('1');
-    const overdue = screen.getByText('Overdue tickets').closest('div');
+    const overdue = screen.getByText('Overdue tickets').closest('div.flex-col');
     expect(overdue).toHaveTextContent('1');
-    const points = screen.getByText('Story points completed').closest('div');
+    const points = screen.getByText('Story points completed').closest('div.flex-col');
     expect(points).toHaveTextContent('5');
   });
 
   it('does not present a hidden performance score', () => {
     render(<ContributionSummary tickets={[]} />);
-    expect(screen.queryByText(/score/i)).not.toBeInTheDocument();
+    // The only mention of "score" is the plain-words disclaimer.
+    const mentions = screen.getAllByText(/score/i);
+    expect(mentions).toHaveLength(1);
+    expect(mentions[0]).toHaveTextContent('They are not a productivity score.');
+    expect(screen.queryByText(/MASTER|FR-012|Source:/)).not.toBeInTheDocument();
   });
 });

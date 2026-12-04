@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { PlusIcon } from '@/components/icons';
 import {
   ConfirmDialog,
   EmptyState,
@@ -9,6 +10,9 @@ import {
   PermissionGate,
   toast,
 } from '@/components/shared';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { useFocusOnClose } from '@/features/projects';
 import { useProjectTeam } from '@/features/team-builder';
 import { useTickets } from '@/features/tickets';
 import { useProjectFeedback } from '@/features/feedback/api/useProjectFeedback';
@@ -38,6 +42,10 @@ export function ProjectFeedbackContainer({
   const [editing, setEditing] = useState<Feedback | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Feedback | null>(null);
   const [acknowledgingId, setAcknowledgingId] = useState<string | null>(null);
+
+  const newButtonRef = useFocusOnClose<HTMLButtonElement>(
+    isCreating || editing !== null,
+  );
 
   const create = useCreateFeedback();
   const update = useUpdateFeedback();
@@ -112,9 +120,7 @@ export function ProjectFeedbackContainer({
   };
 
   if (feedback.isPending) {
-    return (
-      <LoadingState label='Loading feedback' variant='skeleton' rows={3} />
-    );
+    return <LoadingState label='Loading feedback' variant='detail' />;
   }
   if (feedback.isError && feedback.error.status === 403) {
     return <ForbiddenState requiredPermissions={['feedback.view_shared']} />;
@@ -154,25 +160,28 @@ export function ProjectFeedbackContainer({
     <div className='space-y-6'>
       <ContributionSummary tickets={projectTickets} />
 
-      <div className='space-y-4'>
-        <div className='flex items-center justify-between gap-2'>
-          <h2 className='text-sm font-semibold text-fg'>Feedback</h2>
+      <section aria-labelledby='feedback-heading' className='space-y-4'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <h2 id='feedback-heading' className='text-h2 text-fg'>
+            Feedback
+          </h2>
           <PermissionGate permission='feedback.create'>
             {!isCreating && !editing && hasTeam ? (
-              <button
-                type='button'
+              <Button
+                ref={newButtonRef}
+                variant='secondary'
+                icon={<PlusIcon className='h-4 w-4' />}
                 onClick={() => setIsCreating(true)}
-                className='h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover'
               >
                 New feedback
-              </button>
+              </Button>
             ) : null}
           </PermissionGate>
         </div>
 
         {isCreating ? (
-          <div className='rounded-lg border border-border bg-surface p-4 shadow-xs'>
-            <h3 className='mb-3 font-medium text-fg'>New feedback</h3>
+          <Card>
+            <h3 className='mb-4 text-h3 text-fg'>New feedback</h3>
             <FeedbackForm
               employees={teamEmployees}
               submitLabel='Add feedback'
@@ -180,12 +189,12 @@ export function ProjectFeedbackContainer({
               onSubmit={handleCreate}
               onCancel={() => setIsCreating(false)}
             />
-          </div>
+          </Card>
         ) : null}
 
         {editing ? (
-          <div className='rounded-lg border border-border bg-surface p-4 shadow-xs'>
-            <h3 className='mb-3 font-medium text-fg'>Edit feedback</h3>
+          <Card>
+            <h3 className='mb-4 text-h3 text-fg'>Edit feedback</h3>
             <FeedbackForm
               initialValues={{
                 employeeId: editing.employee_id,
@@ -198,12 +207,13 @@ export function ProjectFeedbackContainer({
               onSubmit={handleUpdate}
               onCancel={() => setEditing(null)}
             />
-          </div>
+          </Card>
         ) : null}
 
         {feedback.data.length === 0 && !isCreating ? (
           hasTeam ? (
             <EmptyState
+              inline
               title='No feedback yet'
               description='Record project-related feedback for a team member.'
               action={{
@@ -214,8 +224,9 @@ export function ProjectFeedbackContainer({
             />
           ) : (
             <EmptyState
+              inline
               title='No team members yet'
-              description='Feedback can only be recorded for employees assigned to this project. Confirm a team member in the Team Builder first.'
+              description='Feedback can only be recorded for people assigned to this project. Confirm a team member in the Team tab first.'
             />
           )
         ) : null}
@@ -229,7 +240,7 @@ export function ProjectFeedbackContainer({
             onDelete={setPendingDelete}
           />
         ) : null}
-      </div>
+      </section>
 
       <ConfirmDialog
         open={pendingDelete !== null}

@@ -37,7 +37,9 @@ class StubProjectRepo:
     def __init__(self, projects: list[Project]) -> None:
         self._projects = projects
 
-    async def list_page(self, organization_id, *, limit, offset, status=None, search=None):  # type: ignore[no-untyped-def]
+    async def list_page(  # type: ignore[no-untyped-def]
+        self, organization_id, *, limit, offset, status=None, search=None, project_ids=None
+    ):
         items = [p for p in self._projects if p.organization_id == organization_id]
         return items, len(items)
 
@@ -61,6 +63,7 @@ class StubEmployeeRepo:
         search=None,
         department=None,
         employment_status=None,
+        sort="name",
     ):
         items = [e for e in self._employees if e.organization_id == organization_id]
         return items, len(items)

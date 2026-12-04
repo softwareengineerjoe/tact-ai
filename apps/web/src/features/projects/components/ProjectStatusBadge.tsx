@@ -1,4 +1,4 @@
-import { cn } from '@/utils/cn';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import type { ProjectStatus } from '@/features/projects/types';
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
@@ -12,16 +12,16 @@ const STATUS_LABEL: Record<ProjectStatus, string> = {
   archived: 'Archived',
 };
 
-// Status pairs a dot + label (never color alone) per DESIGN_GUIDELINES §2.3.
-const STATUS_TONE: Record<ProjectStatus, string> = {
-  draft: 'bg-surface-muted text-fg-muted',
-  staffing: 'bg-primary-subtle text-primary',
-  ready_for_approval: 'bg-primary-subtle text-primary',
-  active: 'bg-primary-subtle text-primary',
-  on_hold: 'bg-[#FBF3E0] text-warning',
-  closing: 'bg-[#FBF3E0] text-warning',
-  completed: 'bg-surface-muted text-fg-muted',
-  archived: 'bg-surface-muted text-fg-muted',
+// Status pairs a dot + label (never colour alone) per DESIGN_GUIDELINES 2.3.
+const STATUS_TONE: Record<ProjectStatus, BadgeTone> = {
+  draft: 'neutral',
+  staffing: 'info',
+  ready_for_approval: 'info',
+  active: 'success',
+  on_hold: 'warning',
+  closing: 'warning',
+  completed: 'neutral',
+  archived: 'neutral',
 };
 
 interface ProjectStatusBadgeProps {
@@ -34,15 +34,8 @@ export function ProjectStatusBadge({
   className,
 }: ProjectStatusBadgeProps) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        STATUS_TONE[status],
-        className,
-      )}
-    >
-      <span aria-hidden className='h-1.5 w-1.5 rounded-full bg-current' />
+    <Badge tone={STATUS_TONE[status]} className={className}>
       {STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }

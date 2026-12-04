@@ -53,6 +53,7 @@ DEMO_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000002")
 
 async def get_principal(
     x_demo_role: str | None = Header(default=None, alias="X-Demo-Role"),
+    session: AsyncSession = Depends(get_session),
 ) -> Principal:
     """Resolve the acting principal.
 
@@ -62,11 +63,26 @@ async def get_principal(
     with Entra ID JWT validation in Phase 2 without changing the signature.
     """
     role = resolve_demo_role(x_demo_role)
+    employee_id: uuid.UUID | None = None
+    if role.employee_code is not None:
+        # Demo identity: resolve the seeded employee by code within the demo org.
+        employee = await EmployeeRepository(session).get_by_code(
+            DEMO_ORGANIZATION_ID, role.employee_code
+        )
+        employee_id = employee.id if employee is not None else None
+    project_scope: frozenset[uuid.UUID] | None = None
+    if employee_id is not None and Permission.PEOPLE_VIEW not in role.permissions:
+        # Members without people.view only see projects they are assigned to.
+        project_scope = await AssignmentRepository(session).list_project_ids_for_employee(
+            DEMO_ORGANIZATION_ID, employee_id
+        )
     return Principal(
         user_id=DEMO_USER_ID,
         organization_id=DEMO_ORGANIZATION_ID,
         roles=frozenset({role.role_name}),
         permissions=role.permissions,
+        employee_id=employee_id,
+        project_scope=project_scope,
     )
 
 
@@ -96,7 +112,7 @@ def get_project_service(
 def get_employee_service(
     session: AsyncSession = Depends(get_session),
 ) -> EmployeeService:
-    return EmployeeService(EmployeeRepository(session))
+    return EmployeeService(EmployeeRepository(session), AuditRepository(session))
 
 
 def get_capacity_service(

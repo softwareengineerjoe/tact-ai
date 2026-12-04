@@ -1,7 +1,19 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 
-import { PermissionGate } from '@/components/shared';
+import { CalendarIcon } from '@/components/icons';
+import {
+  CardActionsMenu,
+  MenuItem,
+  MetaItem,
+  MetaRow,
+  PriorityIndicator,
+  cardAccent,
+} from '@/components/ui';
+import { cardClasses } from '@/components/ui/cardClasses';
+import { useHasPermission } from '@/hooks/usePermissions';
 import { cn } from '@/utils/cn';
+import { formatDate, formatDateRange } from '@/utils/formatDate';
 import type { Project } from '@/features/projects/types';
 import { ProjectStatusBadge } from './ProjectStatusBadge';
 
@@ -10,65 +22,93 @@ interface ProjectCardProps {
   className?: string;
 }
 
-/** Presentational card for a single project. Pure: no data fetching. */
-export function ProjectCard({ project, className }: ProjectCardProps) {
-  return (
-    <article
-      className={cn(
-        'flex flex-col rounded-lg border border-border bg-surface shadow-xs transition-shadow hover:shadow-sm',
-        className,
-      )}
-    >
-      <div className='flex flex-1 flex-col p-5'>
-        <div className='flex items-start justify-between gap-3'>
-          <h3 className='text-base font-semibold text-fg'>{project.name}</h3>
-          <ProjectStatusBadge status={project.status} />
-        </div>
-        {project.description ? (
-          <p className='mt-2 line-clamp-2 text-sm text-fg-muted'>
-            {project.description}
-          </p>
-        ) : null}
-        <p className='mt-4 text-xs font-medium uppercase tracking-wide text-fg-muted'>
-          Priority: {project.priority}
-        </p>
-      </div>
+function scheduleText(project: Project): string {
+  const start = project.start_date?.slice(0, 10) ?? null;
+  const end = project.target_end_date?.slice(0, 10) ?? null;
+  if (start && end) return formatDateRange(start, end);
+  if (start) return `Starts ${formatDate(start)}`;
+  if (end) return `Ends ${formatDate(end)}`;
+  return '';
+}
 
-      <div className='flex items-center justify-between gap-2 border-t border-border px-5 py-3'>
-        <div className='flex items-center gap-1'>
-          <Link
-            to={`/projects/${project.id}`}
-            className='rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg'
-          >
-            Overview
-          </Link>
-          <PermissionGate permission='projects.edit'>
-            <Link
-              to={`/projects/${project.id}/setup`}
-              className='rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg'
-            >
-              Edit
-            </Link>
-          </PermissionGate>
-          <PermissionGate permission='feedback.view_shared'>
-            <Link
-              to={`/projects/${project.id}/feedback`}
-              className='rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg'
-            >
-              Feedback
-            </Link>
-          </PermissionGate>
-        </div>
-        <PermissionGate permission='team.recommend'>
-          <Link
-            to={`/projects/${project.id}/team-builder`}
-            className='inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-fg transition-colors hover:bg-primary-hover'
-          >
-            Team Builder
-            <span aria-hidden>→</span>
-          </Link>
-        </PermissionGate>
-      </div>
-    </article>
+const FINISHED: ReadonlyArray<Project['status']> = ['completed', 'archived'];
+
+function isOverdue(project: Project, now: Date = new Date()): boolean {
+  if (!project.target_end_date || FINISHED.includes(project.status)) return false;
+  return new Date(project.target_end_date).getTime() < now.getTime();
+}
+
+/**
+ * Project card in the shared card language: the whole card is one link to the
+ * project; the contextual next step (Build team / View tickets) lives in the
+ * sibling "..." menu for roles allowed to use it. Presentational.
+ */
+export function ProjectCard({ project, className }: ProjectCardProps) {
+  const has = useHasPermission();
+  const schedule = scheduleText(project);
+  const overdue = isOverdue(project);
+  const canBuildTeam = project.status === 'staffing' && has('team.recommend');
+  const canViewTickets = project.status === 'active' && has('tickets.view');
+  const showMenu = canBuildTeam || canViewTickets;
+  const titleId = useId();
+  const detailsId = useId();
+
+  return (
+    <div className={cn('group relative h-full', className)}>
+      <Link
+        to={`/projects/${project.id}`}
+        aria-labelledby={titleId}
+        aria-describedby={detailsId}
+        className={cardClasses({
+          padding: 'none',
+          interactive: true,
+          className: cn(
+            'flex h-full flex-col gap-2 p-4 shadow-xs',
+            cardAccent(overdue ? 'danger' : null),
+          ),
+        })}
+      >
+        <span className={cn('flex items-start justify-between gap-2', showMenu && 'pr-6')}>
+          <h2 id={titleId} className='line-clamp-2 min-w-0 text-sm font-medium text-fg'>
+            {project.name}
+          </h2>
+          <ProjectStatusBadge status={project.status} />
+        </span>
+        <span id={detailsId} className='flex flex-1 flex-col gap-2'>
+          <span className='line-clamp-2 flex-1 text-body text-fg-muted'>
+            {project.description ?? ''}
+          </span>
+          <MetaRow>
+            <span className='inline-flex shrink-0 items-center gap-1'>
+              <PriorityIndicator priority={project.priority} />
+              <span aria-hidden className='capitalize'>
+                {project.priority}
+              </span>
+            </span>
+            {schedule ? (
+              <MetaItem
+                danger={overdue}
+                label={overdue ? 'Overdue, schedule' : 'Schedule'}
+                icon={<CalendarIcon />}
+              >
+                {schedule}
+              </MetaItem>
+            ) : null}
+          </MetaRow>
+        </span>
+      </Link>
+
+      {showMenu ? (
+        <CardActionsMenu title={project.name}>
+          <MenuItem to={`/projects/${project.id}`}>Open project</MenuItem>
+          {canBuildTeam ? (
+            <MenuItem to={`/projects/${project.id}/team-builder`}>Build team</MenuItem>
+          ) : null}
+          {canViewTickets ? (
+            <MenuItem to={`/tickets?project=${project.id}`}>View tickets</MenuItem>
+          ) : null}
+        </CardActionsMenu>
+      ) : null}
+    </div>
   );
 }

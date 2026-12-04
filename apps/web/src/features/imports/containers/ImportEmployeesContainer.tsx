@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { PermissionGate, toast } from '@/components/shared';
+import { UploadIcon } from '@/components/icons';
+import { EmptyState, PermissionGate, toast } from '@/components/shared';
+import { Button, Card, CardHeader, buttonClasses } from '@/components/ui';
+import { cn } from '@/utils/cn';
 import { useCreateImport } from '../api/useCreateImport';
 import { ImportResultView } from '../components/ImportResultView';
 import type { ImportJob } from '../types';
@@ -64,22 +67,26 @@ export function ImportEmployeesContainer() {
       <PermissionGate
         permission='people.edit'
         fallback={
-          <p className='rounded-lg border border-border bg-surface p-4 text-sm text-fg-muted'>
-            You do not have permission to import employees.
-          </p>
+          <EmptyState
+            title='You can view people but not import them'
+            description='Switch to a role that manages people to import a CSV file.'
+          />
         }
       >
-        <div className='rounded-lg border border-border bg-surface p-5 shadow-xs'>
-          <h2 className='text-base font-semibold text-fg'>
-            Import employees from CSV
-          </h2>
-          <p className='mt-1 text-sm text-fg-muted'>
-            The file must include a header row with {REQUIRED_COLUMNS}. Existing
-            employees are matched and updated by employee code.
-          </p>
+        <Card as='section' aria-labelledby='import-title' className='max-w-2xl'>
+          <CardHeader
+            id='import-title'
+            title='Import people from a CSV file'
+            description={`The first row must be a header with ${REQUIRED_COLUMNS}. People who already exist are matched by employee code and updated.`}
+          />
 
-          <div className='mt-4 flex flex-wrap items-center gap-3'>
-            <label className='inline-flex cursor-pointer items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted'>
+          <div className='flex flex-wrap items-center gap-3'>
+            <label
+              className={cn(
+                buttonClasses({ variant: 'secondary' }),
+                'cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+              )}
+            >
               <input
                 ref={inputRef}
                 type='file'
@@ -87,35 +94,32 @@ export function ImportEmployeesContainer() {
                 onChange={handleFileChange}
                 className='sr-only'
               />
+              <UploadIcon aria-hidden className='h-4 w-4' />
               Choose CSV file
             </label>
             {filename ? (
-              <span className='text-sm text-fg-body'>{filename}</span>
+              <span className='text-body text-fg-body'>{filename}</span>
             ) : (
-              <span className='text-sm text-fg-muted'>No file selected</span>
+              <span className='text-body text-fg-muted'>No file selected</span>
             )}
           </div>
 
           <div className='mt-4 flex items-center gap-2'>
-            <button
-              type='button'
+            <Button
+              variant='primary'
               onClick={handleSubmit}
-              disabled={!content || createImport.isPending}
-              className='rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover disabled:opacity-60'
+              disabled={!content}
+              loading={createImport.isPending}
             >
               {createImport.isPending ? 'Importing…' : 'Run import'}
-            </button>
+            </Button>
             {filename ? (
-              <button
-                type='button'
-                onClick={handleReset}
-                className='rounded-md border border-border px-4 py-2 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted'
-              >
+              <Button variant='ghost' onClick={handleReset}>
                 Clear
-              </button>
+              </Button>
             ) : null}
           </div>
-        </div>
+        </Card>
 
         {job ? <ImportResultView job={job} /> : null}
       </PermissionGate>

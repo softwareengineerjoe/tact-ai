@@ -1,82 +1,156 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { useSession } from "@/app/auth/useSession";
+import { Button } from "@/components/ui";
+import { useHasPermission } from "@/hooks/usePermissions";
 
 interface ChatComposerProps {
   onSend: (content: string) => void;
+  /** True while a reply is streaming: sending is paused, typing is not. */
   isSending?: boolean;
+  /**
+   * Offered once a conversation exists: pressing Esc twice (within 1.5s) in
+   * the message box starts over. The first Esc only shows a hint, so it does
+   * not also close the side panel.
+   */
+  onStartOver?: () => void;
 }
 
-/** Presentational message composer. Submits non-empty text and clears itself. */
-export function ChatComposer({ onSend, isSending = false }: ChatComposerProps) {
-  const [value, setValue] = useState('');
-  const canSend = value.trim() !== '' && !isSending;
+const DOUBLE_ESCAPE_MS = 1500;
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+/** Topics for the prompt hint; only names topics the role can actually ask about. */
+function useComposerTopics(): string {
+  const has = useHasPermission();
+  const { employee } = useSession();
+  if (employee) return "your tickets and projects";
+  if (has("people.view")) {
+    return has("tickets.view")
+      ? "projects, people, or tickets"
+      : "projects and people";
+  }
+  return has("tickets.view") ? "projects and tickets" : "projects and reports";
+}
+
+/** Message composer. Submits non-empty text and clears itself. */
+export function ChatComposer({ onSend, isSending = false, onStartOver }: ChatComposerProps) {
+  const [value, setValue] = useState("");
+  const [escapeArmed, setEscapeArmed] = useState(false);
+  const escapeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(escapeTimer.current), []);
+  const disarmEscape = () => {
+    window.clearTimeout(escapeTimer.current);
+    setEscapeArmed(false);
+  };
+  const topics = useComposerTopics();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const canSend = value.trim() !== "" && !isSending;
+
+  // Auto-grow up to the CSS max-height.
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  const submit = () => {
     const trimmed = value.trim();
-    if (trimmed === '' || isSending) return;
+    if (trimmed === "" || isSending) return;
     onSend(trimmed);
-    setValue('');
+    setValue("");
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className='group relative rounded-xl border border-border bg-surface p-1.5 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:shadow-md'
-    >
-      <label htmlFor='assistant-input' className='sr-only'>
-        Ask about projects, people, or tickets
-      </label>
-      <div className='flex items-end gap-2'>
+    <div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        className="flex items-end gap-2 rounded-xl border border-border-strong bg-surface p-2 pl-4 shadow-sm focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
+      >
+        <label htmlFor="assistant-input" className="sr-only">
+          Ask Tia about {topics}
+        </label>
         <textarea
-          id='assistant-input'
+          ref={textareaRef}
+          id="assistant-input"
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) handleSubmit(event);
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              submit();
+            } else if (event.key === "Escape" && onStartOver) {
+              // Keep Escape inside the composer (the side panel would close).
+              event.preventDefault();
+              event.stopPropagation();
+              if (escapeArmed) {
+                disarmEscape();
+                setValue("");
+                onStartOver();
+              } else {
+                setEscapeArmed(true);
+                escapeTimer.current = window.setTimeout(
+                  () => setEscapeArmed(false),
+                  DOUBLE_ESCAPE_MS,
+                );
+              }
+            } else if (escapeArmed) {
+              disarmEscape();
+            }
           }}
           rows={1}
-          placeholder='Ask about projects, people, or tickets…'
-          className='max-h-40 min-h-[2.25rem] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-fg-body placeholder:text-fg-muted focus:outline-none'
+          placeholder={`Ask about ${topics}`}
+          // The wrapper draws the focus ring (focus-within), so the bare
+          // textarea outline is suppressed here on purpose.
+          className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent py-2 text-base text-fg-body placeholder:text-fg-muted focus:outline-none focus-visible:outline-none"
         />
-        <button
-          type='submit'
+        <Button
+          type="submit"
+          variant="primary"
+          iconOnly
+          aria-label="Send message"
           disabled={!canSend}
-          aria-label='Send message'
-          className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-fg shadow-sm transition-all hover:bg-primary-hover disabled:bg-surface-muted disabled:text-fg-muted disabled:shadow-none enabled:hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-hover focus-visible:ring-offset-2 focus-visible:ring-offset-surface'
-        >
-          {isSending ? (
-            <span className='h-4 w-4 animate-spin rounded-full border-2 border-primary-fg/40 border-t-primary-fg' />
-          ) : (
-            <SendIcon />
-          )}
-        </button>
-      </div>
-      <p className='px-2 pb-1 pt-0.5 text-[10px] text-fg-muted'>
-        Press{' '}
-        <kbd className='rounded bg-surface-muted px-1 font-sans'>Enter</kbd> to
-        send ·{' '}
-        <kbd className='rounded bg-surface-muted px-1 font-sans'>Shift</kbd>+
-        <kbd className='rounded bg-surface-muted px-1 font-sans'>Enter</kbd> for
-        a new line
+          icon={<SendIcon />}
+          className="shrink-0"
+        />
+      </form>
+      <p
+        aria-live="polite"
+        className={
+          escapeArmed
+            ? "mt-2 text-center text-caption font-medium text-fg"
+            : "mt-2 hidden text-center text-caption font-normal text-fg-subtle sm:block"
+        }
+      >
+        {escapeArmed ? (
+          "Press Esc again to start over"
+        ) : (
+          <>
+            Enter to send &middot; Shift+Enter for a new line
+            {onStartOver ? <> &middot; Esc twice to start over</> : null}
+          </>
+        )}
       </p>
-    </form>
+    </div>
   );
 }
 
 function SendIcon() {
   return (
     <svg
-      viewBox='0 0 24 24'
-      className='h-4 w-4'
-      fill='none'
-      stroke='currentColor'
-      strokeWidth='1.8'
-      strokeLinecap='round'
-      strokeLinejoin='round'
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
-      <path d='m22 2-7 20-4-9-9-4Z' />
-      <path d='M22 2 11 13' />
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
     </svg>
   );
 }

@@ -1,39 +1,22 @@
 import { Navigate } from 'react-router-dom';
 
 import { getActiveDemoRole } from '@/app/auth/demoRole';
+import { useSession } from '@/app/auth/useSession';
+import { getLandingPath } from '@/app/navigation';
 import { useHasPermission } from '@/hooks/usePermissions';
-import type { Permission } from '@/types/permissions';
 
 /**
- * Role-aware entry point. Sends the caller to the first destination their role
- * can actually access, so no one lands on a page they lack permission for
- * (e.g. a Team Member on the manager dashboard). Falls back to the assistant,
- * which every role with `assistant.use` can use, then to notifications, which
- * has no permission gate.
+ * The one landing rule: every entry point (welcome card, role menu, logo, tour
+ * end) navigates to `/`, and this decides the role's home (see LANDING_ORDER in
+ * navigation.tsx), so no role ever starts on a page it cannot open.
  */
-const LANDING_ORDER: ReadonlyArray<{ to: string; permission?: Permission }> = [
-  { to: '/dashboard', permission: 'reports.view' },
-  { to: '/assistant', permission: 'assistant.use' },
-  { to: '/projects', permission: 'projects.view' },
-  { to: '/tickets', permission: 'tickets.view' },
-  { to: '/notifications' },
-];
-
 export function DefaultLanding() {
   const hasPermission = useHasPermission();
+  const hasEmployee = Boolean(useSession().employee);
 
   if (!getActiveDemoRole()) {
     return <Navigate to='/welcome' replace />;
   }
 
-  const target =
-    LANDING_ORDER.find(
-      (entry) => !entry.permission || hasPermission(entry.permission),
-    ) ?? LANDING_ORDER[LANDING_ORDER.length - 1];
-
-  if (!target) {
-    return <Navigate to='/welcome' replace />;
-  }
-
-  return <Navigate to={target.to} replace />;
+  return <Navigate to={getLandingPath(hasPermission, hasEmployee)} replace />;
 }

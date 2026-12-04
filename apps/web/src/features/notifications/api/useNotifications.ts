@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { notificationsService } from '@/services/notificationsService';
 import type { ApiError } from '@/services/httpClient';
@@ -11,5 +11,6 @@ export function useNotifications(unreadOnly: boolean) {
     queryKey: notificationKeys.list(unreadOnly),
     queryFn: ({ signal }) => notificationsService.list(unreadOnly, signal),
     staleTime: 15_000,
+    placeholderData: keepPreviousData,
   });
 }

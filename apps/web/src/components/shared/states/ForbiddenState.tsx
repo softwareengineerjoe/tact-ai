@@ -1,34 +1,49 @@
-import { cn } from '@/utils/cn';
+import { Link, useInRouterContext } from 'react-router-dom';
+
+import { getActiveDemoRole, getDemoRoleLabel } from '@/app/auth/demoRole';
+import { LockIcon } from '@/components/icons';
+import { buttonClasses } from '@/components/ui/buttonClasses';
+
+import { StatePanel } from './StatePanel';
 import type { ForbiddenStateProps } from './types';
 
-/** Shown when the caller lacks the required permission(s) (FRONTEND_STANDARDS 7A). */
+/**
+ * Shown when the active role lacks the required permission(s). Plain-language
+ * copy; the raw permission key appears only in a muted caption. Not an alert:
+ * it is an expected state, not an error.
+ */
 export function ForbiddenState({
   requiredPermissions,
+  asPage = false,
   className,
 }: ForbiddenStateProps) {
+  const inRouter = useInRouterContext();
+  const roleLabel = getDemoRoleLabel(getActiveDemoRole());
   return (
-    <div
-      role='alert'
-      className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-8 text-center',
-        className,
-      )}
-    >
-      <span aria-hidden className='text-2xl text-fg-muted'>
-        🔒
-      </span>
-      <h2 className='text-lg font-semibold text-fg'>
-        You don&apos;t have access
-      </h2>
-      <p className='max-w-prose text-sm text-fg-muted'>
-        You do not have permission to view this. Contact an administrator if you
-        believe this is a mistake.
-      </p>
-      {requiredPermissions.length > 0 ? (
-        <p className='text-xs text-fg-muted'>
-          Requires: {requiredPermissions.join(', ')}
-        </p>
-      ) : null}
-    </div>
+    <StatePanel
+      role='status'
+      tone='neutral'
+      level={asPage ? 1 : 2}
+      icon={<LockIcon className='h-6 w-6' />}
+      title={`This page isn't part of the ${roleLabel} view`}
+      description='Switch role in the top bar to see it, or go to your home page.'
+      action={
+        inRouter ? (
+          <Link to='/' className={buttonClasses({ variant: 'primary' })}>
+            Go to home
+          </Link>
+        ) : (
+          <a href='/' className={buttonClasses({ variant: 'primary' })}>
+            Go to home
+          </a>
+        )
+      }
+      caption={
+        requiredPermissions.length > 0
+          ? `Requires: ${requiredPermissions.join(', ')}`
+          : undefined
+      }
+      className={className}
+    />
   );
 }

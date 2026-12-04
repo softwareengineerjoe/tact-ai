@@ -1,9 +1,15 @@
+import { AlertTriangleIcon } from '@/components/icons';
 import { PermissionGate } from '@/components/shared';
+import { Avatar, Badge, MetaItem, MetaRow, cardAccent } from '@/components/ui';
+import { Card } from '@/components/ui/Card';
+import { cn } from '@/utils/cn';
+import { Button } from '@/components/ui/Button';
 import type {
   Assignment,
   RecommendationCandidate,
 } from '@/features/team-builder/types';
 import { FitScoreBadge } from './FitScoreBadge';
+import { MatchedSkill, MissingSkill } from './SkillChips';
 
 interface CandidateTableProps {
   candidates: readonly RecommendationCandidate[];
@@ -28,7 +34,12 @@ const STATUS_LABELS: Record<string, string> = {
 // Statuses where the candidate is fully staffed and no further action is needed.
 const LOCKED_STATUSES = new Set<Assignment['status']>(['confirmed', 'active']);
 
-/** Presentational candidate comparison table (MASTER §27 wireframe). Pure. */
+/**
+ * Candidate list in the shared card language: avatar + name + fit badge, the
+ * recommendation reason, one meta row (capacity, supervisor, skills matched
+ * x/y), skill chips, and a footer with status and the manual Reserve / Assign
+ * actions. Pure.
+ */
 export function CandidateTable({
   candidates,
   pendingEmployeeId,
@@ -40,169 +51,126 @@ export function CandidateTable({
 }: CandidateTableProps) {
   const showCompare = onToggleCompare !== undefined;
   return (
-    <div className='overflow-hidden rounded-lg border border-border'>
-      <table className='w-full text-left text-sm'>
-        <thead className='bg-surface-muted text-xs font-medium uppercase tracking-wide text-fg-muted'>
-          <tr>
-            {showCompare ? (
-              <th scope='col' className='px-4 py-2.5'>
-                <span className='sr-only'>Compare</span>
-              </th>
-            ) : null}
-            <th scope='col' className='px-4 py-2.5'>
-              Candidate
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
-              Fit
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
-              Capacity
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
-              Supervisor
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
-              Skills
-            </th>
-            <th scope='col' className='px-4 py-2.5 text-right'>
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {candidates.map((candidate) => {
-            const isPending = pendingEmployeeId === candidate.employee_id;
-            const status = statusByEmployeeId?.get(candidate.employee_id);
-            const isLocked =
-              status !== undefined && LOCKED_STATUSES.has(status);
-            const isReservedLike =
-              status === 'reserved' || status === 'pending_approval';
-            return (
-              <tr
-                key={candidate.employee_id}
-                className='border-t border-border bg-surface align-top'
-              >
+    <ul className='grid gap-3 lg:grid-cols-2'>
+      {candidates.map((candidate) => {
+        const isPending = pendingEmployeeId === candidate.employee_id;
+        const status = statusByEmployeeId?.get(candidate.employee_id);
+        const isLocked = status !== undefined && LOCKED_STATUSES.has(status);
+        const isReservedLike = status === 'reserved' || status === 'pending_approval';
+        const compared = comparedEmployeeIds?.has(candidate.employee_id) ?? false;
+        const required = candidate.matched_skills.length + candidate.missing_skills.length;
+        const hasWarnings = candidate.warnings.length > 0;
+        return (
+          <li key={candidate.employee_id}>
+            <Card
+              as='article'
+              padding='none'
+              selected={compared}
+              className={cn(
+                'flex h-full flex-col gap-2 p-4 shadow-xs',
+                cardAccent(hasWarnings ? 'warning' : null),
+              )}
+            >
+              <div className='flex items-center gap-2'>
                 {showCompare ? (
-                  <td className='px-4 py-3'>
-                    <label className='flex items-center gap-2'>
-                      <input
-                        type='checkbox'
-                        checked={
-                          comparedEmployeeIds?.has(candidate.employee_id) ??
-                          false
-                        }
-                        onChange={() =>
-                          onToggleCompare?.(candidate.employee_id)
-                        }
-                        className='h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary-hover'
-                      />
-                      <span className='sr-only'>
-                        Compare {candidate.display_name}
-                      </span>
-                    </label>
-                  </td>
+                  <label className='flex shrink-0 items-center'>
+                    <input
+                      type='checkbox'
+                      checked={compared}
+                      onChange={() => onToggleCompare?.(candidate.employee_id)}
+                      className='h-4 w-4 rounded border-border-strong text-primary'
+                    />
+                    <span className='sr-only'>Compare {candidate.display_name}</span>
+                  </label>
                 ) : null}
-                <td className='px-4 py-3'>
-                  <span className='font-medium text-fg'>
-                    {candidate.display_name}
-                  </span>
-                  <span className='mt-1 block max-w-prose text-xs text-fg-muted'>
-                    {candidate.recommendation_reason}
-                  </span>
-                  {candidate.warnings.length > 0 ? (
-                    <ul className='mt-1.5 space-y-1'>
-                      {candidate.warnings.map((warning) => (
-                        <li
-                          key={warning}
-                          className='inline-flex items-center gap-1.5 text-xs text-warning'
-                        >
-                          <span
-                            aria-hidden
-                            className='h-1.5 w-1.5 rounded-full bg-current'
-                          />
-                          {warning}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </td>
-                <td className='px-4 py-3'>
-                  <FitScoreBadge score={candidate.project_fit_score} />
-                </td>
-                <td className='px-4 py-3 tabular-nums text-fg-body'>
-                  {candidate.remaining_capacity_percent}%
-                </td>
-                <td className='px-4 py-3 text-fg-body'>
-                  {candidate.supervisor_name ?? (
-                    <span className='text-fg-muted'>—</span>
+                <Avatar name={candidate.display_name} size='sm' />
+                <h3 className='min-w-0 flex-1 truncate text-sm font-medium text-fg'>
+                  {candidate.display_name}
+                </h3>
+                <FitScoreBadge score={candidate.project_fit_score} />
+              </div>
+
+              <p className='text-caption text-fg-muted'>{candidate.recommendation_reason}</p>
+
+              {hasWarnings ? (
+                <ul className='space-y-1'>
+                  {candidate.warnings.map((warning) => (
+                    <li
+                      key={warning}
+                      className='flex items-start gap-1.5 text-caption text-warning'
+                    >
+                      <AlertTriangleIcon aria-hidden className='mt-px h-3.5 w-3.5 shrink-0' />
+                      {warning}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <MetaRow>
+                <MetaItem chip label='Remaining capacity'>
+                  <span className='tabular-nums'>{candidate.remaining_capacity_percent}%</span> free
+                </MetaItem>
+                <MetaItem chip label='Required skills matched'>
+                  <span className='tabular-nums'>
+                    {candidate.matched_skills.length} of {required}
+                  </span>{' '}
+                  skills
+                </MetaItem>
+                <MetaItem truncate title={candidate.supervisor_name ?? undefined}>
+                  {candidate.supervisor_name
+                    ? `Reports to ${candidate.supervisor_name}`
+                    : 'No supervisor'}
+                </MetaItem>
+              </MetaRow>
+
+              <div className='flex flex-wrap gap-1'>
+                {candidate.matched_skills.map((skill) => (
+                  <MatchedSkill key={skill} skill={skill} />
+                ))}
+                {candidate.missing_skills.map((skill) => (
+                  <MissingSkill key={skill} skill={skill} />
+                ))}
+              </div>
+
+              <PermissionGate permission='team.assign'>
+                <div className='mt-auto flex items-center justify-between gap-2 border-t border-border pt-3'>
+                  {status !== undefined ? (
+                    <Badge tone={isLocked ? 'success' : 'neutral'}>
+                      {STATUS_LABELS[status] ?? status}
+                    </Badge>
+                  ) : (
+                    <span />
                   )}
-                </td>
-                <td className='px-4 py-3'>
-                  <div className='flex flex-wrap gap-1'>
-                    {candidate.matched_skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className='rounded-sm bg-primary-subtle px-1.5 py-0.5 text-xs font-medium text-primary'
+                  <div className='flex items-center gap-2'>
+                    {status === undefined ? (
+                      <Button
+                        size='sm'
+                        variant='secondary'
+                        onClick={() => onReserve(candidate)}
+                        disabled={isPending}
+                        aria-label={`Reserve ${candidate.display_name}`}
                       >
-                        {skill}
-                      </span>
-                    ))}
-                    {candidate.missing_skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className='rounded-sm border border-border px-1.5 py-0.5 text-xs text-fg-muted line-through'
+                        Reserve
+                      </Button>
+                    ) : null}
+                    {!isLocked ? (
+                      <Button
+                        size='sm'
+                        variant='primary'
+                        onClick={() => onAssign(candidate)}
+                        disabled={isPending}
+                        aria-label={`${isReservedLike ? 'Confirm' : 'Assign'} ${candidate.display_name}`}
                       >
-                        {skill}
-                      </span>
-                    ))}
+                        {isReservedLike ? 'Confirm' : 'Assign'}
+                      </Button>
+                    ) : null}
                   </div>
-                </td>
-                <td className='px-4 py-3'>
-                  <PermissionGate permission='team.assign'>
-                    <div className='flex items-center justify-end gap-2'>
-                      {status !== undefined ? (
-                        <span
-                          className={
-                            isLocked
-                              ? 'inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-medium text-success'
-                              : 'inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-fg-body'
-                          }
-                        >
-                          <span
-                            aria-hidden
-                            className='h-1.5 w-1.5 rounded-full bg-current'
-                          />
-                          {STATUS_LABELS[status] ?? status}
-                        </span>
-                      ) : null}
-                      {status === undefined ? (
-                        <button
-                          type='button'
-                          onClick={() => onReserve(candidate)}
-                          disabled={isPending}
-                          className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-fg-body transition-colors hover:bg-surface-muted disabled:opacity-50'
-                        >
-                          Reserve
-                        </button>
-                      ) : null}
-                      {!isLocked ? (
-                        <button
-                          type='button'
-                          onClick={() => onAssign(candidate)}
-                          disabled={isPending}
-                          className='h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-fg transition-colors hover:bg-primary-hover disabled:opacity-60'
-                        >
-                          {isReservedLike ? 'Confirm' : 'Assign'}
-                        </button>
-                      ) : null}
-                    </div>
-                  </PermissionGate>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                </div>
+              </PermissionGate>
+            </Card>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

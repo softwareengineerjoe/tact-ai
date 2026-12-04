@@ -1,14 +1,28 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ReactElement } from 'react';
 
+import { SessionContext } from '@/app/auth/useSession';
 import { PeopleTable } from '@/features/people/components/PeopleTable';
 import type { Employee } from '@/features/people/types';
 
-function renderTable(ui: ReactElement) {
-  return render(<MemoryRouter>{ui}</MemoryRouter>);
+function renderTable(ui: ReactElement, permissions: string[] = []) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SessionContext.Provider
+        value={{
+          userId: 'u',
+          organizationId: 'o',
+          roles: [],
+          permissions: permissions as never,
+        }}
+      >
+        <MemoryRouter>{ui}</MemoryRouter>
+      </SessionContext.Provider>
+    </QueryClientProvider>,
+  );
 }
 
 function makeEmployee(overrides: Partial<Employee>): Employee {
@@ -31,33 +45,32 @@ function makeEmployee(overrides: Partial<Employee>): Employee {
 }
 
 describe('PeopleTable', () => {
-  it('renders rows without selection controls when onSelect is omitted', () => {
+  it('renders one row per person with role, department and status', () => {
     renderTable(<PeopleTable employees={[makeEmployee({})]} />);
 
-    expect(screen.getByText('Maria Santos')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('maria@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Backend Developer')).toBeInTheDocument();
+    expect(screen.getByText('Engineering')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
   });
 
-  it('invokes onSelect with the employee when a selectable name is clicked', async () => {
-    const onSelect = vi.fn();
-    const employee = makeEmployee({ id: 'e2', display_name: 'Daniel Cruz' });
-    renderTable(<PeopleTable employees={[employee]} onSelect={onSelect} />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Daniel Cruz' }));
-
-    expect(onSelect).toHaveBeenCalledWith(employee);
-  });
-
-  it('marks the selected row via aria-selected', () => {
-    const employee = makeEmployee({ id: 'e3' });
+  it('opens the person page from the name link', () => {
     renderTable(
       <PeopleTable
-        employees={[employee]}
-        selectedId='e3'
-        onSelect={() => {}}
+        employees={[makeEmployee({ id: 'e2', display_name: 'Daniel Cruz' })]}
       />,
     );
 
-    expect(screen.getByRole('row', { selected: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Daniel Cruz' })).toHaveAttribute(
+      'href',
+      '/people/e2',
+    );
+  });
+
+  it('has no separate "Dashboard" link or feedback side panel controls', () => {
+    renderTable(<PeopleTable employees={[makeEmployee({})]} />);
+
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

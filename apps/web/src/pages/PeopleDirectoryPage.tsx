@@ -1,34 +1,46 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
-import { PageHeader } from '@/components/shared';
-import { PeopleIcon } from '@/components/icons';
-import { PeopleDirectoryContainer } from '@/features/people';
+import { PlusIcon, UploadIcon } from '@/components/icons';
+import { PageHeader, PermissionGate } from '@/components/shared';
+import { Button, buttonClasses } from '@/components/ui';
+import { PeopleDirectoryContainer, PersonFormDialog } from '@/features/people';
 
 export function PeopleDirectoryPage() {
-  const [search, setSearch] = useState('');
+  const [adding, setAdding] = useState(false);
+  const navigate = useNavigate();
 
   return (
-    <main aria-labelledby='people-title'>
+    <section aria-labelledby='people-title'>
       <PageHeader
         id='people-title'
-        icon={<PeopleIcon className='h-5 w-5' />}
         title='People'
-        description='Search the internal directory by name, role, or skill.'
+        description='Everyone in your organization. Open a person to see their work, allocation and feedback.'
+        actions={
+          <PermissionGate permission='people.edit'>
+            <Link to='/imports' className={buttonClasses({ variant: 'secondary' })}>
+              <UploadIcon aria-hidden className='h-4 w-4' />
+              Import people
+            </Link>
+            <Button
+              variant='primary'
+              icon={<PlusIcon aria-hidden className='h-4 w-4' />}
+              onClick={() => setAdding(true)}
+            >
+              Add person
+            </Button>
+          </PermissionGate>
+        }
       />
-      <div className='mb-4'>
-        <label htmlFor='people-search' className='sr-only'>
-          Search people
-        </label>
-        <input
-          id='people-search'
-          type='search'
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder='Search by name, role, or skill'
-          className='h-10 w-full max-w-sm rounded-sm border border-border bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-hover'
+      <PeopleDirectoryContainer onAddPerson={() => setAdding(true)} />
+      <PermissionGate permission='people.edit'>
+        <PersonFormDialog
+          open={adding}
+          mode='create'
+          onClose={() => setAdding(false)}
+          onCreated={(person) => navigate(`/people/${person.id}`)}
         />
-      </div>
-      <PeopleDirectoryContainer search={search || undefined} />
-    </main>
+      </PermissionGate>
+    </section>
   );
 }

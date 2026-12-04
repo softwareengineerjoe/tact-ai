@@ -1,5 +1,9 @@
 import type { RecommendationCandidate } from '@/features/team-builder/types';
+import { AlertTriangleIcon } from '@/components/icons';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { FitScoreBadge } from './FitScoreBadge';
+import { MatchedSkill, MissingSkill } from './SkillChips';
 
 interface CandidateComparisonProps {
   candidates: readonly RecommendationCandidate[];
@@ -8,26 +12,22 @@ interface CandidateComparisonProps {
 
 /**
  * Side-by-side comparison of the selected candidates (MASTER FR-007, §27).
- * Presentational and pure: it only reflects the deterministic scores and the
- * matched/missing skills already computed by the backend.
+ * Presentational and pure: it only reflects the scores and the matched/missing
+ * skills already computed by the backend.
  */
 export function CandidateComparison({
   candidates,
   onClear,
 }: CandidateComparisonProps) {
   return (
-    <div className='rounded-lg border border-border bg-surface p-4'>
+    <Card>
       <div className='mb-3 flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-semibold text-fg'>
+        <h3 className='text-h3 text-fg'>
           Comparing {candidates.length} candidates
         </h3>
-        <button
-          type='button'
-          onClick={onClear}
-          className='h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-fg-body transition-colors hover:bg-surface-muted'
-        >
+        <Button size='sm' variant='secondary' onClick={onClear}>
           Clear comparison
-        </button>
+        </Button>
       </div>
 
       <div className='overflow-x-auto'>
@@ -41,7 +41,7 @@ export function CandidateComparison({
                 <th
                   key={candidate.employee_id}
                   scope='col'
-                  className='px-3 py-2 align-bottom text-sm font-semibold text-fg'
+                  className='px-3 py-2 align-bottom text-label text-fg'
                 >
                   {candidate.display_name}
                 </th>
@@ -74,16 +74,11 @@ export function CandidateComparison({
                   {candidate.matched_skills.length > 0 ? (
                     <div className='flex flex-wrap gap-1'>
                       {candidate.matched_skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className='rounded-sm bg-primary-subtle px-1.5 py-0.5 text-xs font-medium text-primary'
-                        >
-                          {skill}
-                        </span>
+                        <MatchedSkill key={skill} skill={skill} />
                       ))}
                     </div>
                   ) : (
-                    <span className='text-xs text-fg-muted'>None</span>
+                    <span className='text-caption text-fg-muted'>None</span>
                   )}
                 </td>
               ))}
@@ -95,16 +90,11 @@ export function CandidateComparison({
                   {candidate.missing_skills.length > 0 ? (
                     <div className='flex flex-wrap gap-1'>
                       {candidate.missing_skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className='rounded-sm border border-border px-1.5 py-0.5 text-xs text-fg-muted line-through'
-                        >
-                          {skill}
-                        </span>
+                        <MissingSkill key={skill} skill={skill} />
                       ))}
                     </div>
                   ) : (
-                    <span className='text-xs text-success'>Full coverage</span>
+                    <span className='text-caption text-success'>Full coverage</span>
                   )}
                 </td>
               ))}
@@ -131,18 +121,18 @@ export function CandidateComparison({
                       {candidate.warnings.map((warning) => (
                         <li
                           key={warning}
-                          className='inline-flex items-center gap-1.5 text-xs text-warning'
+                          className='flex items-start gap-1.5 text-caption text-warning'
                         >
-                          <span
+                          <AlertTriangleIcon
                             aria-hidden
-                            className='h-1.5 w-1.5 rounded-full bg-current'
+                            className='mt-px h-3.5 w-3.5 shrink-0'
                           />
                           {warning}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <span className='text-xs text-success'>None</span>
+                    <span className='text-caption text-success'>None</span>
                   )}
                 </td>
               ))}
@@ -150,7 +140,7 @@ export function CandidateComparison({
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -164,7 +154,7 @@ function ComparisonRow({ label, children }: ComparisonRowProps) {
     <tr className='border-t border-border'>
       <th
         scope='row'
-        className='px-3 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-muted'
+        className='px-3 py-2.5 text-label text-fg-muted'
       >
         {label}
       </th>

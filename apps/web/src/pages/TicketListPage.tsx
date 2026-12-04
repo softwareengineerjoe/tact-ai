@@ -1,17 +1,32 @@
-import { PageHeader } from '@/components/shared';
-import { TicketIcon } from '@/components/icons';
+import { useState } from 'react';
+
+import { PlusIcon } from '@/components/icons';
+import { PageHeader, PermissionGate } from '@/components/shared';
+import { Button } from '@/components/ui';
 import { TicketsContainer } from '@/features/tickets';
 
 export function TicketListPage() {
+  const [creating, setCreating] = useState(false);
+
   return (
-    <main aria-labelledby='tickets-title'>
+    <section aria-labelledby='tickets-title'>
       <PageHeader
         id='tickets-title'
-        icon={<TicketIcon className='h-5 w-5' />}
         title='Tickets'
-        description='Track work across your authorized projects.'
+        description='Tickets across your projects.'
+        actions={
+          <PermissionGate permission='tickets.create'>
+            <Button
+              variant='primary'
+              icon={<PlusIcon className='h-4 w-4' />}
+              onClick={() => setCreating(true)}
+            >
+              New ticket
+            </Button>
+          </PermissionGate>
+        }
       />
-      <TicketsContainer />
-    </main>
+      <TicketsContainer creating={creating} onCreatingChange={setCreating} />
+    </section>
   );
 }

@@ -176,7 +176,7 @@ function parseChart(body: string[]): { label: string; value: number }[] {
 /* ----------------------------- block views ------------------------------ */
 
 function BlockView({ block, onPrimary }: { block: Block; onPrimary: boolean }) {
-  const muted = onPrimary ? 'text-primary-fg/70' : 'text-fg-muted';
+  const muted = onPrimary ? 'text-primary-fg/80' : 'text-fg-muted';
   const strong = onPrimary ? 'text-primary-fg' : 'text-fg';
 
   switch (block.kind) {

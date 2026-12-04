@@ -1,101 +1,159 @@
 import { Link } from 'react-router-dom';
 
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  ChevronsUpDownIcon,
+} from '@/components/icons';
+import { Avatar } from '@/components/ui';
 import type { Employee } from '@/features/people/types';
+import { useCanManagePeople } from '@/features/people/hooks/useCanManagePeople';
+import { PersonRowActions } from './PersonRowActions';
 import { EmploymentStatusBadge } from './EmploymentStatusBadge';
+
+export type PeopleSort = 'name' | '-name' | 'department' | '-department';
 
 interface PeopleTableProps {
   employees: readonly Employee[];
-  selectedId?: string | null;
-  onSelect?: (employee: Employee) => void;
+  /** Current sort; with `onSortChange` the Name and Department headers become sort buttons. */
+  sort?: PeopleSort;
+  onSortChange?: (sort: PeopleSort) => void;
 }
 
-/** Presentational directory table. Pure: no data fetching. */
-export function PeopleTable({
-  employees,
-  selectedId,
-  onSelect,
-}: PeopleTableProps) {
-  const isSelectable = onSelect !== undefined;
+function SortHeader({
+  column,
+  label,
+  sort,
+  onSortChange,
+}: {
+  column: 'name' | 'department';
+  label: string;
+  sort: PeopleSort;
+  onSortChange: (sort: PeopleSort) => void;
+}) {
+  const active = sort === column || sort === `-${column}`;
+  const descending = sort === `-${column}`;
+  const Icon = !active ? ChevronsUpDownIcon : descending ? ChevronDownIcon : ChevronUpIcon;
   return (
-    <div className='overflow-hidden rounded-lg border border-border'>
-      <table className='w-full text-left text-sm'>
-        <thead className='bg-surface-muted text-xs font-medium uppercase tracking-wide text-fg-muted'>
+    <th
+      scope='col'
+      aria-sort={!active ? 'none' : descending ? 'descending' : 'ascending'}
+      className='h-10 px-4 text-overline uppercase text-fg-muted'
+    >
+      <button
+        type='button'
+        aria-label={`Sort by ${label.toLowerCase()}`}
+        onClick={() =>
+          onSortChange(active && !descending ? (`-${column}` as PeopleSort) : column)
+        }
+        className={`-mx-2 inline-flex h-8 items-center gap-1 rounded-md px-2 uppercase hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'text-fg' : ''}`}
+      >
+        {label}
+        <Icon aria-hidden className={`h-3.5 w-3.5 ${active ? '' : 'opacity-50'}`} />
+      </button>
+    </th>
+  );
+}
+
+/**
+ * Presentational directory table. Pure: no data fetching.
+ * The name is a link whose hit area stretches over the whole row. Below `md`
+ * each row stacks (name, then role · department, then status).
+ */
+export function PeopleTable({ employees, sort, onSortChange }: PeopleTableProps) {
+  const canManage = useCanManagePeople();
+  return (
+    <div className='overflow-x-auto rounded-lg border border-border bg-surface'>
+      <table className='block w-full text-left md:table'>
+        <thead className='hidden bg-surface-muted md:table-header-group'>
           <tr>
-            <th scope='col' className='px-4 py-2.5'>
-              Name
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
+            {sort && onSortChange ? (
+              <SortHeader column='name' label='Name' sort={sort} onSortChange={onSortChange} />
+            ) : (
+              <th scope='col' className='h-10 px-4 text-overline uppercase text-fg-muted'>
+                Name
+              </th>
+            )}
+            <th scope='col' className='h-10 px-4 text-overline uppercase text-fg-muted'>
               Role
             </th>
-            <th scope='col' className='px-4 py-2.5'>
-              Department
-            </th>
-            <th scope='col' className='px-4 py-2.5'>
+            {sort && onSortChange ? (
+              <SortHeader
+                column='department'
+                label='Department'
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+            ) : (
+              <th scope='col' className='h-10 px-4 text-overline uppercase text-fg-muted'>
+                Department
+              </th>
+            )}
+            <th scope='col' className='h-10 px-4 text-overline uppercase text-fg-muted'>
               Status
             </th>
-            <th scope='col' className='px-4 py-2.5'>
-              <span className='sr-only'>Actions</span>
+            <th scope='col' className='h-10 w-10 px-4'>
+              <span className='sr-only'>Open</span>
             </th>
+            {canManage ? (
+              <th scope='col' className='h-10 w-12 px-2'>
+                <span className='sr-only'>Actions</span>
+              </th>
+            ) : null}
           </tr>
         </thead>
-        <tbody>
-          {employees.map((employee) => {
-            const isSelected = selectedId === employee.id;
-            return (
-              <tr
-                key={employee.id}
-                aria-selected={isSelectable ? isSelected : undefined}
-                onClick={isSelectable ? () => onSelect(employee) : undefined}
-                className={
-                  isSelected
-                    ? 'border-t border-border bg-primary-subtle'
-                    : isSelectable
-                      ? 'cursor-pointer border-t border-border bg-surface transition-colors hover:bg-surface-muted'
-                      : 'border-t border-border bg-surface'
-                }
+        <tbody className='block md:table-row-group'>
+          {employees.map((employee, index) => (
+            <tr
+              key={employee.id}
+              className='relative flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-3 transition-colors first:border-t-0 hover:bg-surface-muted/60 md:table-row md:p-0 md:first:border-t'
+            >
+              <td
+                className={`flex w-full items-center gap-3 md:table-cell md:h-14 md:w-auto md:px-4 ${canManage ? 'pr-8 md:pr-4' : ''}`}
               >
-                <td className='px-4 py-2.5'>
-                  {isSelectable ? (
-                    <button
-                      type='button'
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSelect(employee);
-                      }}
-                      className='text-left font-medium text-fg hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-hover'
+                <span className='flex items-center gap-3'>
+                  <Avatar name={employee.display_name} />
+                  <span className='min-w-0'>
+                    <Link
+                      to={`/people/${employee.id}`}
+                      className='block truncate text-body font-medium text-fg after:absolute after:inset-0 hover:text-primary'
                     >
                       {employee.display_name}
-                    </button>
-                  ) : (
-                    <span className='font-medium text-fg'>
-                      {employee.display_name}
+                    </Link>
+                    <span className='block truncate text-caption text-fg-muted'>
+                      {employee.email}
                     </span>
-                  )}
-                  <span className='block text-xs text-fg-muted'>
-                    {employee.email}
                   </span>
+                </span>
+              </td>
+              <td className='text-body text-fg-body md:table-cell md:px-4'>
+                {employee.job_title ?? '—'}
+              </td>
+              <td className='text-body text-fg-muted md:table-cell md:px-4 md:text-fg-body'>
+                <span aria-hidden className='md:hidden'>
+                  ·{' '}
+                </span>
+                {employee.department ?? '—'}
+              </td>
+              <td className='md:table-cell md:px-4'>
+                <EmploymentStatusBadge status={employee.employment_status} />
+              </td>
+              <td className='hidden w-10 px-4 text-fg-subtle md:table-cell'>
+                <ChevronRightIcon aria-hidden className='h-4 w-4' />
+              </td>
+              {canManage ? (
+                <td className='absolute right-2 top-2 z-10 md:relative md:table-cell md:px-2 md:align-middle'>
+                  <PersonRowActions
+                    employee={employee}
+                    placement={
+                      index >= employees.length - 3 && employees.length > 3 ? 'top' : 'bottom'
+                    }
+                  />
                 </td>
-                <td className='px-4 py-2.5 text-fg-body'>
-                  {employee.job_title ?? '—'}
-                </td>
-                <td className='px-4 py-2.5 text-fg-body'>
-                  {employee.department ?? '—'}
-                </td>
-                <td className='px-4 py-2.5'>
-                  <EmploymentStatusBadge status={employee.employment_status} />
-                </td>
-                <td className='px-4 py-2.5 text-right'>
-                  <Link
-                    to={`/people/${employee.id}`}
-                    onClick={(event) => event.stopPropagation()}
-                    className='text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-hover'
-                  >
-                    Dashboard
-                  </Link>
-                </td>
-              </tr>
-            );
-          })}
+              ) : null}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

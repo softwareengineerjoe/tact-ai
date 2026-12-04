@@ -1,8 +1,9 @@
 """Employee directory endpoints (MASTER 22)."""
 
 import uuid
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import (
     get_employee_service,
@@ -40,6 +41,7 @@ async def list_people(
     search: str | None = Query(default=None),
     department: str | None = Query(default=None),
     employment_status: str | None = Query(default=None),
+    sort: Literal["name", "-name", "department", "-department"] = Query(default="name"),
 ) -> Page[EmployeeRead]:
     items, total = await service.list_employees(
         principal,
@@ -47,6 +49,7 @@ async def list_people(
         search=search,
         department=department,
         employment_status=employment_status,
+        sort=sort,
     )
     return Page(
         items=[EmployeeRead.model_validate(e) for e in items],
@@ -54,6 +57,37 @@ async def list_people(
         page=params.page,
         page_size=params.page_size,
     )
+
+
+@router.get("/export.csv")
+async def export_people(
+    principal: Principal = Depends(get_principal),
+    service: EmployeeService = Depends(get_employee_service),
+    search: str | None = Query(default=None),
+    department: str | None = Query(default=None),
+    employment_status: str | None = Query(default=None),
+    sort: Literal["name", "-name", "department", "-department"] = Query(default="name"),
+) -> Response:
+    content, filename, _ = await service.export_csv(
+        principal,
+        search=search,
+        department=department,
+        employment_status=employment_status,
+        sort=sort,
+    )
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/departments", response_model=list[str])
+async def list_departments(
+    principal: Principal = Depends(get_principal),
+    service: EmployeeService = Depends(get_employee_service),
+) -> list[str]:
+    return await service.list_departments(principal)
 
 
 @router.post(

@@ -39,9 +39,11 @@ class FeedbackRepository:
         project_id: uuid.UUID,
         *,
         include_private: bool,
+        employee_id: uuid.UUID | None = None,
     ) -> list[Feedback]:
         """List a project's feedback. Private (MANAGER_ONLY) feedback is only
-        returned when the caller is authorized (MASTER FR-011)."""
+        returned when the caller is authorized (MASTER FR-011). ``employee_id``
+        narrows to feedback addressed to that employee (MASTER 10.5)."""
         stmt = (
             select(Feedback)
             .where(
@@ -52,6 +54,8 @@ class FeedbackRepository:
             .options(selectinload(Feedback.employee))
             .order_by(Feedback.created_at.desc())
         )
+        if employee_id is not None:
+            stmt = stmt.where(Feedback.employee_id == employee_id)
         if not include_private:
             stmt = stmt.where(Feedback.visibility != FeedbackVisibility.MANAGER_ONLY)
         return list(await self._session.scalars(stmt))

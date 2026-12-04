@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import { AlertTriangleIcon, CheckIcon } from '@/components/icons';
 import {
   ConfirmDialog,
   EmptyState,
@@ -9,6 +10,7 @@ import {
   PermissionGate,
   toast,
 } from '@/components/shared';
+import { cardClasses } from '@/components/ui/cardClasses';
 import { EmployeeFeedbackContainer } from '@/features/feedback';
 import { useProject } from '@/features/projects';
 import { useProjectRequirements } from '@/features/team-builder/api/useProjectRequirements';
@@ -25,6 +27,8 @@ import type {
   RecommendationCandidate,
   RecommendationParams,
 } from '@/features/team-builder/types';
+import { cn } from '@/utils/cn';
+import { formatDateRange } from '@/utils/formatDate';
 
 interface TeamBuilderContainerProps {
   projectId: string;
@@ -39,12 +43,26 @@ const FILLING_STATUSES = new Set<Assignment['status']>([
   'active',
 ]);
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+function StepHeading({
+  step,
+  id,
+  children,
+}: {
+  step: number;
+  id: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <h2 id={id} className='flex items-center gap-3 text-h2 text-fg'>
+      <span
+        aria-hidden
+        className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-caption font-semibold text-primary-fg'
+      >
+        {step}
+      </span>
+      {children}
+    </h2>
+  );
 }
 
 /** Owns Team Builder data, selection state, and the assign/reserve lifecycle. */
@@ -202,9 +220,7 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
 
   // --- Project + requirements lifecycle (drive the role selector) ---
   if (project.isPending || requirements.isPending) {
-    return (
-      <LoadingState label='Loading team builder' variant='skeleton' rows={3} />
-    );
+    return <LoadingState label='Loading team builder' variant='cards' />;
   }
   if (project.isError && project.error.status === 403) {
     return <ForbiddenState requiredPermissions={['projects.view']} />;
@@ -231,89 +247,102 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
   if (requirements.data.length === 0) {
     return (
       <EmptyState
-        title='No role requirements yet'
+        title='No roles defined yet'
         description='Define the roles and skills this project needs before building a team.'
+        action={{
+          label: 'Add roles in Settings',
+          to: `/projects/${projectId}/setup`,
+          permission: 'projects.edit',
+        }}
       />
     );
   }
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-8'>
       <section aria-labelledby='tb-role-heading' className='space-y-3'>
-        <div className='flex flex-wrap items-baseline justify-between gap-2'>
-          <h2 id='tb-role-heading' className='text-base font-semibold text-fg'>
-            1. Choose a role to staff
-          </h2>
-          <p className='text-xs text-fg-muted'>
-            {hasPeriod ? (
-              <>
-                Project duration:{' '}
-                <span className='font-medium text-fg-body'>
-                  {formatDate(periodStartIso)} – {formatDate(periodEndIso)}
-                </span>
-              </>
-            ) : (
-              'Project duration not set'
-            )}
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <StepHeading step={1} id='tb-role-heading'>
+            Choose a role to staff
+          </StepHeading>
+          <p className='text-caption text-fg-muted'>
+            {hasPeriod
+              ? `Project dates: ${formatDateRange(periodStartIso.slice(0, 10), periodEndIso.slice(0, 10))}`
+              : 'Project dates not set'}
           </p>
         </div>
 
         {!hasPeriod ? (
           <div
             role='status'
-            className='rounded-md border border-warning/30 bg-surface p-3 text-sm text-fg-body'
+            className='flex items-start gap-2 rounded-md bg-warning-subtle p-3 text-body text-fg-body'
           >
-            Set the project start and target end dates on the project before
-            staffing — capacity is calculated for that period.
+            <AlertTriangleIcon
+              aria-hidden
+              className='mt-0.5 h-4 w-4 text-warning'
+            />
+            <span>
+              Set the project start and target end dates in Settings before
+              staffing. Capacity is calculated for that period.
+            </span>
           </div>
         ) : null}
 
-        <ul className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
+        <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
           {requirements.data.map((requirement) => {
             const filled = filledByRole.get(requirement.id) ?? 0;
             const isComplete = filled >= requirement.headcount;
             const isSelected = roleId === requirement.id;
+            const percent = Math.min(
+              100,
+              Math.round((filled / requirement.headcount) * 100),
+            );
             return (
               <li key={requirement.id}>
                 <button
                   type='button'
                   onClick={() => selectRole(requirement.id)}
                   aria-pressed={isSelected}
-                  className={
-                    isSelected
-                      ? 'flex w-full flex-col gap-1 rounded-md border border-primary bg-primary-subtle p-3 text-left'
-                      : 'flex w-full flex-col gap-1 rounded-md border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-muted'
-                  }
+                  className={cardClasses({
+                    interactive: true,
+                    selected: isSelected,
+                    padding: 'none',
+                    className: 'w-full p-4 text-left',
+                  })}
                 >
-                  <span className='flex items-center justify-between gap-2'>
-                    <span
-                      className={
-                        isSelected
-                          ? 'text-sm font-medium text-primary'
-                          : 'text-sm font-medium text-fg'
-                      }
-                    >
+                  <span className='flex items-start justify-between gap-2'>
+                    <span className='text-h3 text-fg'>
                       {requirement.role_name}
                     </span>
-                    <span
-                      className={
-                        isComplete
-                          ? 'inline-flex items-center gap-1 rounded-full bg-primary-subtle px-2 py-0.5 text-xs font-medium text-success'
-                          : 'inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted'
-                      }
-                    >
-                      <span
+                    {isComplete ? (
+                      <CheckIcon
                         aria-hidden
-                        className='h-1.5 w-1.5 rounded-full bg-current'
+                        className='mt-0.5 h-4 w-4 shrink-0 text-success'
                       />
-                      {filled}/{requirement.headcount} filled
-                    </span>
+                    ) : null}
                   </span>
-                  <span className='text-xs text-fg-muted'>
+                  <span className='mt-1 block text-caption text-fg-muted'>
                     {requirement.allocation_percent}% allocation
                     {requirement.headcount > 1
                       ? ` · needs ${requirement.headcount} people`
                       : ''}
+                  </span>
+                  <span className='mt-3 flex items-center gap-3'>
+                    <span
+                      aria-hidden
+                      className='h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted'
+                    >
+                      <span
+                        className={cn(
+                          'block h-full rounded-full',
+                          isComplete ? 'bg-success' : 'bg-primary',
+                        )}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </span>
+                    <span className='text-caption tabular-nums text-fg-muted'>
+                      {filled} of {requirement.headcount} filled
+                    </span>
                   </span>
                 </button>
               </li>
@@ -323,28 +352,28 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
       </section>
 
       <section aria-labelledby='tb-candidates-heading' className='space-y-3'>
-        <h2
-          id='tb-candidates-heading'
-          className='text-base font-semibold text-fg'
-        >
-          2. Recommended candidates
-        </h2>
+        <StepHeading step={2} id='tb-candidates-heading'>
+          Recommended candidates
+        </StepHeading>
         {!hasPeriod ? (
           <EmptyState
-            title='Set the project duration first'
-            description='Recommendations use the project period to compute capacity.'
+            inline
+            title='Set the project dates first'
+            description='Recommendations use the project period to check capacity.'
+            action={{
+              label: 'Open Settings',
+              to: `/projects/${projectId}/setup`,
+              permission: 'projects.edit',
+            }}
           />
         ) : !recommendationParams ? (
           <EmptyState
+            inline
             title='Select a role to see recommendations'
-            description='Pick a role above to run the deterministic Project Fit Score.'
+            description='Pick a role above to see candidates ranked by Project Fit Score.'
           />
         ) : recommendations.isPending ? (
-          <LoadingState
-            label='Scoring candidates'
-            variant='skeleton'
-            rows={3}
-          />
+          <LoadingState label='Scoring candidates' variant='table' />
         ) : recommendations.isError && recommendations.error.status === 403 ? (
           <ForbiddenState requiredPermissions={['team.recommend']} />
         ) : recommendations.isError ? (
@@ -354,6 +383,7 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
           />
         ) : recommendations.data.length === 0 ? (
           <EmptyState
+            inline
             title='No eligible candidates'
             description='No active employee has matching skills and remaining capacity in this period.'
           />
@@ -380,7 +410,7 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
             onClear={() => setComparedIds(new Set())}
           />
         ) : comparedCandidates.length === 1 ? (
-          <p className='text-xs text-fg-muted'>
+          <p className='text-caption text-fg-muted'>
             Select at least one more candidate to compare side by side.
           </p>
         ) : null}
@@ -389,20 +419,17 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
       {comparedCandidates.length >= 1 ? (
         <PermissionGate permission='feedback.view_shared'>
           <section aria-labelledby='tb-feedback-heading' className='space-y-3'>
-            <h2
-              id='tb-feedback-heading'
-              className='text-base font-semibold text-fg'
-            >
+            <h2 id='tb-feedback-heading' className='text-h2 text-fg'>
               Feedback for selected candidates
             </h2>
-            <p className='text-xs text-fg-muted'>
-              Past project feedback is shown for context only — it never affects
-              the deterministic Project Fit Score.
+            <p className='text-caption text-fg-muted'>
+              Past project feedback is shown for context only. It never affects
+              the Project Fit Score.
             </p>
             <div className='grid gap-4 md:grid-cols-2'>
               {comparedCandidates.map((candidate) => (
                 <div key={candidate.employee_id} className='space-y-2'>
-                  <h3 className='text-sm font-medium text-fg'>
+                  <h3 className='text-h3 text-fg'>
                     {candidate.display_name}
                   </h3>
                   <EmployeeFeedbackContainer
@@ -417,9 +444,9 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
       ) : null}
 
       <section aria-labelledby='tb-roster-heading' className='space-y-3'>
-        <h2 id='tb-roster-heading' className='text-base font-semibold text-fg'>
-          3. Current team
-        </h2>
+        <StepHeading step={3} id='tb-roster-heading'>
+          Current team
+        </StepHeading>
         {roster.isPending ? (
           <LoadingState label='Loading team' variant='skeleton' rows={2} />
         ) : roster.isError ? (
@@ -429,6 +456,7 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
           />
         ) : roster.data.length === 0 ? (
           <EmptyState
+            inline
             title='No team members yet'
             description='Reserve or assign candidates to build the team.'
           />

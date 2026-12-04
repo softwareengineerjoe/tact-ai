@@ -1,4 +1,5 @@
-import { cn } from '@/utils/cn';
+import { AlertTriangleIcon, CheckIcon } from '@/components/icons';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import type { ProjectHealth } from '@/features/projects/types';
 
 interface HealthBadgeProps {
@@ -6,41 +7,32 @@ interface HealthBadgeProps {
   className?: string;
 }
 
-// Status must pair color with an icon + label, never color alone (DESIGN §2.3).
+// Status pairs colour with an icon + label, never colour alone (DESIGN 2.3).
 const HEALTH: Record<
   ProjectHealth['status'],
-  { label: string; icon: string; classes: string }
+  { label: string; tone: BadgeTone; check: boolean }
 > = {
-  green: {
-    label: 'On track',
-    icon: '●',
-    classes: 'bg-primary-subtle text-success',
-  },
-  amber: {
-    label: 'At risk',
-    icon: '▲',
-    classes: 'bg-[#FBF3E0] text-warning',
-  },
-  red: {
-    label: 'Critical',
-    icon: '■',
-    classes: 'bg-[#FBECEC] text-danger',
-  },
+  green: { label: 'On track', tone: 'success', check: true },
+  amber: { label: 'At risk', tone: 'warning', check: false },
+  red: { label: 'Critical', tone: 'danger', check: false },
 };
 
 /** Presentational rule-based project health pill (MASTER FR-014). Pure. */
 export function HealthBadge({ status, className }: HealthBadgeProps) {
   const health = HEALTH[status];
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        health.classes,
-        className,
-      )}
+    <Badge
+      tone={health.tone}
+      className={className}
+      icon={
+        health.check ? (
+          <CheckIcon className='h-3.5 w-3.5' strokeWidth={2} />
+        ) : (
+          <AlertTriangleIcon className='h-3.5 w-3.5' strokeWidth={2} />
+        )
+      }
     >
-      <span aria-hidden>{health.icon}</span>
       {health.label}
-    </span>
+    </Badge>
   );
 }

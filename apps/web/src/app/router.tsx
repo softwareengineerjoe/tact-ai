@@ -1,11 +1,13 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 
+import { RequireDemoRole } from '@/app/guards/RequireDemoRole';
 import { RequirePermission } from '@/app/guards/RequirePermission';
 import { AppLayout } from '@/app/AppLayout';
 import { DefaultLanding } from '@/app/DefaultLanding';
-import { ArchitecturePage } from '@/pages/ArchitecturePage';
+import { AboutPage } from '@/pages/AboutPage';
 import { AssistantPage } from '@/pages/AssistantPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { MyWorkPage } from '@/pages/MyWorkPage';
 import { MemberDashboardPage } from '@/pages/MemberDashboardPage';
 import { ImportsPage } from '@/pages/ImportsPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -18,14 +20,17 @@ import { ProjectOverviewPage } from '@/pages/ProjectOverviewPage';
 import { ProjectReportPage } from '@/pages/ProjectReportPage';
 import { ProjectSetupPage } from '@/pages/ProjectSetupPage';
 import { ProjectFeedbackPage } from '@/pages/ProjectFeedbackPage';
-import { RolesReferencePage } from '@/pages/RolesReferencePage';
 import { TeamBuilderPage } from '@/pages/TeamBuilderPage';
 import { TicketListPage } from '@/pages/TicketListPage';
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <LandingPage /> },
   {
-    element: <AppLayout />,
+    element: (
+      <RequireDemoRole>
+        <AppLayout />
+      </RequireDemoRole>
+    ),
     children: [
       {
         index: true,
@@ -47,6 +52,7 @@ export const router = createBrowserRouter([
           </RequirePermission>
         ),
       },
+      { path: '/my-work', element: <MyWorkPage /> },
       {
         path: '/projects',
         element: (
@@ -128,8 +134,14 @@ export const router = createBrowserRouter([
         ),
       },
       { path: '/notifications', element: <NotificationsPage /> },
-      { path: '/architecture', element: <ArchitecturePage /> },
-      { path: '/admin/roles', element: <RolesReferencePage /> },
+      { path: '/about', element: <AboutPage tab='roles' /> },
+      { path: '/about/architecture', element: <AboutPage tab='architecture' /> },
+      // Old reference routes render the matching About tab.
+      { path: '/admin/roles', element: <Navigate to='/about' replace /> },
+      {
+        path: '/architecture',
+        element: <Navigate to='/about/architecture' replace />,
+      },
       {
         path: '/imports',
         element: (

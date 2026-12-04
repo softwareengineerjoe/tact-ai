@@ -38,6 +38,13 @@ export function SessionProvider({ children }: SessionProviderProps) {
     organizationId: data.organization_id,
     roles: data.roles,
     permissions: data.permissions as Permission[],
+    employee: data.employee
+      ? {
+          id: data.employee.id,
+          displayName: data.employee.display_name,
+          jobTitle: data.employee.job_title ?? null,
+        }
+      : null,
   };
 
   return (

@@ -1,45 +1,40 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { PageHeader, PermissionGate } from '@/components/shared';
-import { ProjectsIcon } from '@/components/icons';
+import { useSession } from '@/app/auth/useSession';
+import { PlusIcon } from '@/components/icons';
+import { PageHeader } from '@/components/shared';
+import { buttonClasses } from '@/components/ui/buttonClasses';
 import { ProjectListContainer } from '@/features/projects';
+import { useHasPermission } from '@/hooks/usePermissions';
 
 export function ProjectListPage() {
-  const [search, setSearch] = useState('');
+  const canCreate = useHasPermission()('projects.create');
+  const isAssignedOnly = Boolean(useSession().employee);
 
   return (
-    <main aria-labelledby='projects-title'>
+    <>
       <PageHeader
-        id='projects-title'
-        icon={<ProjectsIcon className='h-5 w-5' />}
         title='Projects'
-        description='Create, staff, and track your organization’s projects.'
+        description={
+          canCreate
+            ? 'Create, staff, and track projects.'
+            : isAssignedOnly
+              ? "Projects you're assigned to."
+              : 'Projects you can see.'
+        }
         actions={
-          <PermissionGate permission='projects.create'>
+          canCreate ? (
             <Link
               to='/projects/new'
-              className='h-10 rounded-md bg-primary px-4 text-sm font-medium leading-10 text-primary-fg hover:bg-primary-hover'
+              className={buttonClasses({ variant: 'primary' })}
             >
+              <PlusIcon className='h-4 w-4' />
               New project
             </Link>
-          </PermissionGate>
+          ) : null
         }
       />
-      <div className='mb-4'>
-        <label htmlFor='project-search' className='sr-only'>
-          Search projects
-        </label>
-        <input
-          id='project-search'
-          type='search'
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder='Search projects'
-          className='h-10 w-full max-w-sm rounded-sm border border-border bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-hover'
-        />
-      </div>
-      <ProjectListContainer search={search || undefined} />
-    </main>
+      <ProjectListContainer />
+    </>
   );
 }

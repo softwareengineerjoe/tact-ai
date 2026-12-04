@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { cn } from '@/utils/cn';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Field';
+import { useFocusFirstInvalid } from '@/features/projects';
 import type { Project, UpdateProjectInput } from '@/features/projects';
 
 interface ProjectScheduleFormProps {
@@ -30,6 +32,7 @@ export function ProjectScheduleForm({
     toDateInput(project.target_end_date),
   );
   const [error, setError] = useState<string | null>(null);
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
 
   const initialStart = toDateInput(project.start_date);
   const initialEnd = toDateInput(project.target_end_date);
@@ -41,15 +44,11 @@ export function ProjectScheduleForm({
     setError(null);
   };
 
-  const inputClass = cn(
-    'h-10 w-full rounded-md border border-border bg-surface px-3 text-sm',
-    'focus:outline-none focus:ring-2 focus:ring-primary-hover focus:ring-offset-1',
-  );
-
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (startDate && targetEndDate && targetEndDate < startDate) {
       setError('Target end date must be on or after the start date.');
+      focusFirstInvalid();
       return;
     }
     setError(null);
@@ -61,62 +60,51 @@ export function ProjectScheduleForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className='space-y-4'>
-      <div className='grid gap-4 sm:grid-cols-2'>
-        <div>
-          <label
-            htmlFor='start-date'
-            className='block text-sm font-medium text-fg'
-          >
-            Start date
-          </label>
-          <input
-            id='start-date'
-            type='date'
-            value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
-            className={cn(inputClass, 'mt-1')}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor='target-end-date'
-            className='block text-sm font-medium text-fg'
-          >
-            Target end date
-          </label>
-          <input
-            id='target-end-date'
-            type='date'
-            value={targetEndDate}
-            onChange={(event) => setTargetEndDate(event.target.value)}
-            className={cn(inputClass, 'mt-1')}
-          />
-        </div>
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className='max-w-[720px] space-y-5'
+    >
+      <div className='grid gap-5 sm:grid-cols-2'>
+        <Field label='Start date' optional>
+          {(control) => (
+            <Input
+              {...control}
+              type='date'
+              value={startDate}
+              onChange={(event) => setStartDate(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label='Target end date' optional error={error ?? undefined}>
+          {(control) => (
+            <Input
+              {...control}
+              type='date'
+              value={targetEndDate}
+              onChange={(event) => setTargetEndDate(event.target.value)}
+            />
+          )}
+        </Field>
       </div>
 
-      {error ? (
-        <p role='alert' className='text-xs text-danger'>
-          {error}
-        </p>
-      ) : null}
-
-      <div className='flex items-center justify-end gap-2 border-t border-border pt-4'>
-        <button
-          type='button'
+      <div className='flex items-center justify-end gap-2 border-t border-border pt-5'>
+        <Button
+          variant='secondary'
           onClick={handleReset}
           disabled={isPending || !isDirty}
-          className='h-10 rounded-md border border-border px-4 text-sm font-medium text-fg hover:bg-surface-muted disabled:opacity-50'
         >
           Reset
-        </button>
-        <button
+        </Button>
+        <Button
           type='submit'
-          disabled={isPending || !isDirty}
-          className='h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-60'
+          variant='primary'
+          loading={isPending}
+          disabled={!isDirty}
         >
           {isPending ? 'Saving…' : 'Save schedule'}
-        </button>
+        </Button>
       </div>
     </form>
   );

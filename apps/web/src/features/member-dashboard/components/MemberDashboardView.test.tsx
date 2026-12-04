@@ -60,17 +60,43 @@ describe('MemberDashboardView', () => {
   it('lists assigned projects and upcoming deadlines', () => {
     renderView(makeDashboard());
 
-    expect(
-      screen.getByRole('link', { name: 'Project Helios' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Project Helios/ })).toBeInTheDocument();
     expect(screen.getByText('Build ingestion API')).toBeInTheDocument();
+  });
+
+  it('labels allocation tiles with units', () => {
+    renderView(makeDashboard());
+
+    expect(screen.getByText('Allocated now')).toBeInTheDocument();
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('Free capacity')).toBeInTheDocument();
+    expect(screen.getByText('40%')).toBeInTheDocument();
+  });
+
+  it('uses third-person headings by default and accepts a heading override', () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <MemberDashboardView data={makeDashboard()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Work' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <MemberDashboardView
+          data={makeDashboard()}
+          headings={{ work: 'My work', projects: 'My projects' }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'My work' })).toBeInTheDocument();
   });
 
   it('shows an empty message when there are no projects', () => {
     renderView(makeDashboard({ projects: [] }));
 
-    expect(
-      screen.getByText('Not currently assigned to a project.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Not currently assigned to a project.')).toBeInTheDocument();
   });
 });

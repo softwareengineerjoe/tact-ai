@@ -3,60 +3,81 @@ import { cn } from '@/utils/cn';
 interface BrandLogoProps {
   /** Render only the mark (no wordmark). */
   markOnly?: boolean;
-  /** Tailwind height class for the mark, e.g. 'h-8'. Wordmark scales with it. */
+  /** Tailwind size class for the mark, e.g. 'h-8 w-8'. */
   className?: string;
-  /** Use the light (on-dark) treatment for the wordmark. */
+  /** Wordmark colour: 'dark' (ink, on light surfaces) or 'light' (on dark green). */
   variant?: 'dark' | 'light';
 }
 
 /**
- * TACT AI brand lockup. The mark is an abstract "team assembly" motif — three
- * connected nodes (people coordinating) resolving into a rounded token. Purely
- * original artwork; no third-party or trademarked assets (DESIGN_GUIDELINES).
+ * TACT AI mark: a letter T built as a team graph. Two people-nodes joined across
+ * the top, a stem down to an open ring (the seat being filled).
+ * `solid` = green tile with white glyph (light backgrounds). `inverse` = white
+ * tile with green glyph (dark green surfaces such as the sidebar).
+ * Original artwork; no third-party or trademarked assets.
  */
-export function BrandMark({ className }: { className?: string }) {
+export function BrandMark({
+  className,
+  variant = 'solid',
+}: {
+  className?: string;
+  variant?: 'solid' | 'inverse';
+}) {
+  const inverse = variant === 'inverse';
+  const glyphStroke = inverse ? 'stroke-primary' : 'stroke-primary-fg';
+  const glyphFill = inverse ? 'fill-primary' : 'fill-primary-fg';
   return (
     <svg
       viewBox='0 0 32 32'
-      className={cn('h-8 w-8', className)}
+      className={cn('h-8 w-8 shrink-0', className)}
       role='img'
       aria-label='TACT AI'
     >
-      <rect width='32' height='32' rx='9' className='fill-primary' />
-      {/* connecting links */}
-      <path
-        d='M11 12.5 16 20 21 12.5'
-        className='stroke-primary-fg'
-        strokeWidth='1.75'
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        fill='none'
-        opacity='0.55'
+      <rect
+        width='32'
+        height='32'
+        rx='8'
+        className={inverse ? 'fill-primary-fg' : 'fill-primary'}
       />
-      {/* three team nodes */}
-      <circle cx='11' cy='11.5' r='2.6' className='fill-primary-fg' />
-      <circle cx='21' cy='11.5' r='2.6' className='fill-primary-fg' />
-      <circle cx='16' cy='21' r='2.6' className='fill-primary-fg' />
+      <path
+        d='M9.5 11h13M16 11v7.6'
+        fill='none'
+        strokeWidth='2.4'
+        strokeLinecap='round'
+        className={glyphStroke}
+      />
+      <circle cx='9.5' cy='11' r='3' className={glyphFill} />
+      <circle cx='22.5' cy='11' r='3' className={glyphFill} />
+      <circle
+        cx='16'
+        cy='22'
+        r='2.6'
+        fill='none'
+        strokeWidth='2.2'
+        className={glyphStroke}
+      />
     </svg>
   );
 }
 
+/** Mark plus live-text wordmark (inherits the app font). */
 export function BrandLogo({
   markOnly = false,
   className,
   variant = 'dark',
 }: BrandLogoProps) {
+  const onDark = variant === 'light';
   return (
     <span className='inline-flex items-center gap-2.5'>
-      <BrandMark className={className} />
+      <BrandMark className={className} variant={onDark ? 'inverse' : 'solid'} />
       {markOnly ? null : (
         <span
           className={cn(
             'text-lg font-semibold tracking-tight',
-            variant === 'light' ? 'text-primary-fg' : 'text-fg',
+            onDark ? 'text-primary-fg' : 'text-fg',
           )}
         >
-          TACT<span className='font-medium opacity-70'> AI</span>
+          TACT<span className='font-medium opacity-65'> AI</span>
         </span>
       )}
     </span>

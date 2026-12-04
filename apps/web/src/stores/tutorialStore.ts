@@ -4,6 +4,8 @@ import { create } from 'zustand';
  * UI-only state for the guided demo tutorial (a cross-page overlay tour).
  * Holds no server data. Completion is persisted to localStorage so the tour
  * auto-starts once per demo but can always be relaunched from the top bar.
+ * Skip, Escape, and Finish all count as seen, so a role switch (full reload)
+ * never re-opens it.
  */
 const STORAGE_KEY = 'tact-ai.tutorial-done';
 const START_REQUEST_KEY = 'tact-ai.tutorial-start';
@@ -17,7 +19,8 @@ interface TutorialState {
   next: () => void;
   prev: () => void;
   goTo: (index: number) => void;
-  stop: (options?: { completed?: boolean }) => void;
+  /** Ends the tour (Skip, Escape, or Finish) and remembers it was seen. */
+  stop: () => void;
 }
 
 export function hasCompletedTutorial(): boolean {
@@ -75,8 +78,8 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
   },
   prev: () => set((s) => ({ stepIndex: Math.max(0, s.stepIndex - 1) })),
   goTo: (index) => set({ stepIndex: index }),
-  stop: (options) => {
-    if (options?.completed) markCompleted();
+  stop: () => {
+    markCompleted();
     set({ isActive: false });
   },
 }));

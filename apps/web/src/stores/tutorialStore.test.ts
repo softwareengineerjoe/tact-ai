@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useTutorialStore } from './tutorialStore';
+import { hasCompletedTutorial, useTutorialStore } from './tutorialStore';
 
 function reset() {
   useTutorialStore.setState({
@@ -42,11 +42,12 @@ describe('tutorialStore', () => {
     expect(localStorage.getItem('tact-ai.tutorial-done')).toBe('true');
   });
 
-  it('skip stops without marking completion', () => {
+  it('skip (or Escape) stops and remembers the tour was seen', () => {
     const store = useTutorialStore.getState();
     store.start(3);
     store.stop();
     expect(useTutorialStore.getState().isActive).toBe(false);
-    expect(localStorage.getItem('tact-ai.tutorial-done')).toBeNull();
+    expect(localStorage.getItem('tact-ai.tutorial-done')).toBe('true');
+    expect(hasCompletedTutorial()).toBe(true);
   });
 });

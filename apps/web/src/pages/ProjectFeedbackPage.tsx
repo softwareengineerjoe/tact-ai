@@ -1,23 +1,17 @@
 import { useParams } from 'react-router-dom';
 
-import { PageHeader } from '@/components/shared';
+import { NotFoundState } from '@/components/shared';
 import { ProjectFeedbackContainer } from '@/features/feedback';
+import { ProjectHeader } from '@/features/projects';
 
 export function ProjectFeedbackPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  if (!projectId) return <NotFoundState asPage title='No project selected' />;
 
   return (
-    <main aria-labelledby='feedback-title'>
-      <PageHeader
-        id='feedback-title'
-        title='Feedback'
-        backTo={
-          projectId
-            ? { to: `/projects/${projectId}`, label: 'Back to Project' }
-            : { to: '/projects', label: 'Back to Projects' }
-        }
-      />
-      <ProjectFeedbackContainer projectId={projectId ?? ''} />
-    </main>
+    <>
+      <ProjectHeader projectId={projectId} section='feedback' />
+      <ProjectFeedbackContainer projectId={projectId} />
+    </>
   );
 }

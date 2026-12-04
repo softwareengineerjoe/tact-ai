@@ -24,6 +24,9 @@ class DemoRole:
     label: str
     role_name: str
     permissions: frozenset[Permission]
+    # Seeded employee this demo role acts as (resolved by employee_code within
+    # the demo organization). None for roles without a personal identity.
+    employee_code: str | None = None
 
 
 # Organization Administrator (MASTER 10.1) — full catalog for the demo.
@@ -48,6 +51,7 @@ _RESOURCE_MANAGER = DemoRole(
             Permission.PEOPLE_AVAILABILITY_VIEW,
             Permission.PEOPLE_AVAILABILITY_MANAGE,
             Permission.PEOPLE_WORKLOAD_VIEW,
+            Permission.PEOPLE_EXPORT,
             Permission.TEAM_RECOMMEND,
             Permission.TEAM_ASSIGN,
             Permission.TEAM_REMOVE,
@@ -123,6 +127,7 @@ _TEAM_MEMBER = DemoRole(
             Permission.ASSISTANT_USE,
         }
     ),
+    employee_code="EMP-1002",  # Daniel Cruz
 )
 
 DEMO_ROLES: dict[str, DemoRole] = {

@@ -39,84 +39,95 @@ use the semantic Tailwind classes wired to these tokens (see section 9).
 
 ### 2.1 Core brand
 
-| Token             | Hex        | Role                                              |
-| ----------------- | ---------- | ------------------------------------------------- |
-| `green-900`       | `#0B3D2E`  | Deepest brand green — text on light, dark surfaces |
-| `green-800`       | `#0E4A34`  | Sidebar/header on dark theme, pressed states       |
-| `green-700`       | `#00754A`  | **Primary brand green** (Starbucks house green)    |
-| `green-600`       | `#1E8C63`  | Hover for primary                                  |
-| `green-500`       | `#3FA57B`  | Active/subtle accents                              |
-| `green-100`       | `#D4E9E0`  | Subtle green fills, selected rows                  |
-| `green-50`        | `#EEF6F2`  | Faint green background wash                         |
-| `accent-gold`     | `#C6A15B`  | Rare premium accent (awards, highlights) — use sparingly |
+| Token                 | Hex       | Role                                                    |
+| --------------------- | --------- | ------------------------------------------------------- |
+| `sidebar` (green-900) | `#0B3D2E` | Flat sidebar surface (white on it 12.2:1)               |
+| `sidebar-active`      | `#17624A` | Active nav fill (also marked by a mint bar and weight)  |
+| `primary-active`      | `#0E4A34` | Pressed states, avatar text                             |
+| `primary` (green-700) | `#00754A` | **Primary brand green**; white on it 5.76:1             |
+| `primary-hover`       | `#006241` | Hover for primary (darker, so contrast rises: 7.44:1)   |
+| `primary-soft`        | `#D4E9E0` | Avatar fill, selected fills                             |
+| `primary-subtle`      | `#E8F3EE` | Selected rows, success wash                             |
+| `accent-mint`         | `#8FDDB8` | Accent on dark green only (active nav bar)              |
+| `accent-gold`         | `#C6A15B` | Decorative only (2.43:1 on white); rare, never text     |
 
 ### 2.2 Neutrals (the workhorse)
 
-| Token         | Hex        | Role                                        |
-| ------------- | ---------- | ------------------------------------------- |
-| `cream`       | `#F7F4EC`  | Warm app background (premium, not stark)    |
-| `white`       | `#FFFFFF`  | Cards, surfaces, inputs                     |
-| `stone-100`   | `#F2EFE9`  | Muted surface, table stripes                |
-| `stone-200`   | `#E7E2D9`  | Borders, dividers                           |
-| `stone-400`   | `#B8AFA2`  | Disabled text, placeholders                 |
-| `stone-600`   | `#6B6357`  | Muted/secondary text                        |
-| `stone-800`   | `#33302B`  | Body text                                   |
-| `ink`         | `#1B1A17`  | Headings, highest-contrast text             |
+| Token           | Hex       | Role                                                       |
+| --------------- | --------- | ---------------------------------------------------------- |
+| `bg`            | `#FAF8F4` | Flat app background (no gradients)                         |
+| `surface`       | `#FFFFFF` | Cards, inputs                                              |
+| `surface-muted` | `#F3F1EC` | Table header, skeleton, neutral badge                      |
+| `border`        | `#E6E2DA` | Decorative separators and card outlines                    |
+| `border-strong` | `#8C8478` | Boundaries of inputs, selects, secondary buttons (>= 3:1)  |
+| `fg-subtle`     | `#7A7265` | Placeholders and disabled text only (4.75:1 on white)      |
+| `fg-muted`      | `#635B50` | Secondary text (6.68:1 on white)                           |
+| `fg-body`       | `#33302B` | Body text                                                  |
+| `fg`            | `#1B1A17` | Headings, highest-contrast text                            |
+| `overlay`       | `#1B1A17` | Scrim; use at 50% alpha (`bg-overlay/50`), no blur         |
 
 ### 2.3 Functional / status
 
 Status must always pair color with an icon and/or label (never color alone).
+Each status has a text colour and a `-subtle` fill.
 
-| Token         | Hex        | Role                        |
-| ------------- | ---------- | --------------------------- |
-| `success`     | `#00754A`  | Healthy / Green project     |
-| `warning`     | `#B8860B`  | Amber project / attention   |
-| `danger`      | `#B4232A`  | Red project / destructive   |
-| `info`        | `#2A6F97`  | Neutral information         |
+| Token                        | Hex                    | Role                                   |
+| ---------------------------- | ---------------------- | -------------------------------------- |
+| `success` / `success-subtle` | `#00754A` / `#E8F3EE`  | Healthy / On track / Active            |
+| `warning` / `warning-subtle` | `#8A5A00` / `#FBF3E0`  | Attention (text 5.93:1 on white)       |
+| `warning-solid`              | `#B8860B`              | Non-text only: dots, bars, icon fills  |
+| `danger` / `danger-subtle`   | `#A61E25` / `#FBECEB`  | Critical / destructive                 |
+| `info` / `info-subtle`       | `#245F83` / `#E8F1F6`  | Neutral information, staffing          |
+| `sidebar-fg-muted`           | `#C5D9D0`              | Inactive nav text/icon on the sidebar (8.26:1) |
 
-Map product concepts directly: Project Health Green → `success`,
-Amber → `warning`, Red → `danger` (MASTER FR-014).
+Map product concepts directly: Project Health Green -> `success`,
+Amber -> `warning`, Red -> `danger` (MASTER FR-014).
 
 ### 2.4 Contrast rules
 
-* Body text on `cream`/`white`: use `stone-800` or `ink` (≥ 4.5:1).
-* `green-700` is the minimum green for text/icons on white (passes AA for
-  large text and UI; use `green-900` for small text on light).
-* White text is only allowed on `green-700` or darker.
-* Never place `green-500`/`green-600` text on white for body copy.
+* Body text on `bg`/`surface`: use `fg-body` or `fg` (>= 4.5:1).
+* `primary` (green-700) is the minimum green for text/icons on white; use
+  `primary-active` for small text on `primary-subtle`.
+* White text is only allowed on `primary` or darker.
+* Form-control boundaries (inputs, selects, checkboxes, secondary buttons) use
+  `border-strong` (>= 3:1, WCAG 1.4.11); `border` is decorative only.
+* Amber text uses `warning` (`#8A5A00`), never `warning-solid`.
+* Alpha modifiers (`bg-primary/90`, `bg-overlay/50`) work because tokens are RGB
+  channels (section 9). Do not put alpha on text unless the result stays
+  >= 4.5:1; on the dark sidebar use `sidebar-fg-muted` instead of `text-white/70`.
 
 ---
 
 ## 3. Typography
 
-Premium feel comes from a confident type scale and restraint.
+* **Font family:** **Inter Variable**, self-hosted via
+  `@fontsource-variable/inter` ([ADR 0003](adr/0003-inter-typeface.md)), with
+  the system stack as fallback. It is the only typeface; do not add another.
+* **Weights:** 400 (body), 500 (labels/buttons), 600 (headings, metric values).
+  Do not use 700.
+* **Numerals:** `tabular-nums` on every metric, table number, badge count, date.
 
-* **Font family:** system-first, humanist sans.
-  `ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
-  A single optional display face may be introduced via an ADR; do not add
-  multiple custom fonts.
-* **Weights:** 400 (body), 500 (labels/UI), 600 (headings), 700 (rare emphasis).
-* **Numerals:** use tabular figures for tables, capacity %, and metrics.
+### Type scale (Tailwind classes; no ad-hoc `text-[Npx]`)
 
-### Type scale
-
-| Token        | Size / Line      | Weight | Use                          |
-| ------------ | ---------------- | ------ | ---------------------------- |
-| `display`    | 36 / 40          | 600    | Marketing/empty-state hero   |
-| `h1`         | 28 / 34          | 600    | Page title (one per page)    |
-| `h2`         | 22 / 28          | 600    | Section heading              |
-| `h3`         | 18 / 24          | 600    | Card/subsection heading      |
-| `body-lg`    | 16 / 24          | 400    | Primary reading text         |
-| `body`       | 14 / 20          | 400    | Default UI text              |
-| `label`      | 13 / 16          | 500    | Form labels, table headers   |
-| `caption`    | 12 / 16          | 500    | Metadata, timestamps, hints  |
+| Class           | Size / Line      | Weight | Use                              |
+| --------------- | ---------------- | ------ | -------------------------------- |
+| `text-display`  | 40 / 44          | 600    | `/welcome` headline only         |
+| `text-h1`       | 24 / 32          | 600    | Page title (one per page)        |
+| `text-h2`       | 16 / 24          | 600    | Section heading                  |
+| `text-h3`       | 14 / 20          | 600    | Card title                       |
+| `text-body-lg`  | 16 / 24          | 400    | Welcome lede, assistant messages |
+| `text-body`     | 14 / 20          | 400    | Default UI text                  |
+| `text-label`    | 13 / 16          | 500    | Form labels, small buttons       |
+| `text-caption`  | 12 / 16          | 500    | Metadata, badges                 |
+| `text-overline` | 11 / 16, +0.06em | 600    | Eyebrow, table header (uppercase)|
+| `text-metric`   | 28 / 32          | 600    | Stat value                       |
 
 Rules:
 
-* Exactly one `h1` per page (matches the accessibility rule in
-  [FRONTEND_STANDARDS.md](FRONTEND_STANDARDS.md) section 15).
-* Line length for reading text: 60–75 characters max.
-* Avoid all-caps except short `caption`/`label` eyebrows with letter-spacing.
+* Exactly one `h1` per page (FRONTEND_STANDARDS section 15).
+* Line length for reading text: 60-75 characters max.
+* Minimum rendered size: 11px (overline), 12px for everything else.
+* All-caps only for `text-overline` eyebrows.
 
 ---
 
@@ -129,27 +140,27 @@ Default component padding is `16` (`p-4`); section gaps `24`–`32`.
 
 ### Radius
 
-| Token        | Value  | Use                          |
-| ------------ | ------ | ---------------------------- |
-| `radius-sm`  | 6px    | Inputs, badges, chips        |
-| `radius-md`  | 10px   | Buttons, cards               |
-| `radius-lg`  | 16px   | Panels, modals, large cards  |
-| `radius-full`| 9999px | Avatars, pills, status dots  |
-
-Rounded but not playful. Prefer `radius-md` for most interactive surfaces.
+| Token          | Value  | Use                                                    |
+| -------------- | ------ | ------------------------------------------------------ |
+| `rounded-sm`   | 6px    | Kbd, chips inside cards, checkbox                      |
+| `rounded-md`   | 8px    | Buttons, inputs, selects, nav items, menu items        |
+| `rounded-lg`   | 12px   | Cards, stat cards, tables, popovers                    |
+| `rounded-xl`   | 16px   | Dialogs, drawers' inner hero, welcome photo, tour card |
+| `rounded-full` | 9999px | Avatars, status pills, dots                            |
 
 ### Elevation (shadows)
 
-Premium = soft, low, diffuse shadows. No harsh drop shadows.
+Cards at rest are **border only** (no shadow). Shadow means "floating".
 
 | Token       | Use                                      |
 | ----------- | ---------------------------------------- |
-| `shadow-xs` | Resting cards, table containers          |
-| `shadow-sm` | Hover on cards, dropdowns                |
-| `shadow-md` | Popovers, menus                          |
-| `shadow-lg` | Modals, dialogs                          |
+| `shadow-xs` | Secondary buttons, inputs                |
+| `shadow-sm` | Hover on interactive cards               |
+| `shadow-md` | Menus, popovers                          |
+| `shadow-lg` | Dialogs, drawers, command palette, tour  |
 
-Borders (`stone-200`) do most of the separation work; shadows are the accent.
+Z-index scale (Tailwind `z-*`): `header` 20, `drawer` 40, `dialog` 50,
+`palette` 60, `tour` 70, `toast` 80. Native `<dialog>` uses the top layer.
 
 ---
 
@@ -157,10 +168,12 @@ Borders (`stone-200`) do most of the separation work; shadows are the accent.
 
 * **App shell:** fixed left sidebar (nav) + top bar (search, notifications,
   profile) + scrollable content, matching the wireframe in MASTER section 26.
-* **Sidebar:** dark green surface (`green-800`) with `cream`/white text; active
-  item uses a subtle `green-700` fill and a 2px left accent bar.
-* **Content max width:** `1280px` centered for reading-heavy views; full-bleed
-  allowed for boards and tables.
+* **Sidebar:** flat `sidebar` green, 232px labelled at `lg+`, 72px icon rail at
+  `md`, 264px off-canvas drawer below `md`. Active item = `sidebar-active` fill +
+  3px `accent-mint` bar + semibold. Inactive text `sidebar-fg-muted`.
+* **Content max width:** `1120px`, left-aligned inside the content column at
+  `lg+` (not centred, to avoid a second empty gutter); full-bleed allowed for
+  boards and tables. Page padding 16 / 24 / 32 at `<sm` / `sm` / `lg`.
 * **Grid:** 12-column, `24px` gutters. Cards snap to the grid.
 * **Density:** comfortable by default; offer a compact table mode for
   data-heavy screens (tickets, people directory).
@@ -178,58 +191,62 @@ visual defaults; behavior/structure lives in
 
 | Variant     | Look                                                        |
 | ----------- | ---------------------------------------------------------- |
-| Primary     | `green-700` bg, white text; hover `green-600`; press `green-800` |
-| Secondary   | White bg, `stone-200` border, `stone-800` text; hover `stone-100` |
-| Ghost       | Transparent, `stone-800` text; hover `stone-100`            |
-| Destructive | `danger` bg, white text; hover darker                       |
-| Link        | `green-700` text, underline on hover                        |
+| Primary     | `primary` bg, white text; hover `primary-hover`; press `primary-active` |
+| Secondary   | `surface` bg, `border-strong` border, `fg` text; hover `surface-muted` |
+| Ghost       | Transparent, `fg-body` text; hover `surface-muted`          |
+| Danger      | `danger` bg, white text; `danger-ghost` = danger text, subtle hover |
+| Link        | `primary` text, underline on hover                          |
 
-* One primary button per view/section. Height 40px (`h-10`), `radius-md`,
-  `label` weight 500. Icon + text uses `8px` gap.
-* Disabled: `stone-100` bg, `stone-400` text, no shadow.
+* Use the `Button` primitive (`components/ui`). One primary per view. Heights:
+  sm 32, md 40 (default), lg 44; at least 44px tall below `md`. Icon-only buttons
+  require an `aria-label`.
+* Disabled: `surface-muted` bg, `fg-subtle` text, no shadow (not a lighter green).
 
 ### Inputs & forms
 
-* White bg, `stone-200` border, `radius-sm`, 40px height.
-* Focus: 2px `green-600` ring (`ring-2 ring-offset-1`), never remove the outline.
+* White bg, `border-strong` border, `rounded-md`, 40px height.
+* Focus: 2px `primary` outline, offset 2; never remove it.
 * Error: `danger` border + `role="alert"` helper text (FRONTEND_STANDARDS 11).
 * Labels are `label` tokens above the field; required marked with text, not
   color alone.
 
 ### Cards & panels
 
-* White surface, `stone-200` border, `radius-lg`, `shadow-xs`, `p-4`/`p-6`.
-* Card heading `h3`; supporting text `stone-600`.
-* Selected/active card: `green-500` 2px ring + `green-50` wash.
+* White surface, `border` border, `rounded-lg`, no resting shadow, `p-5`/`p-6`.
+* Card heading `text-h3`; supporting text `fg-muted`.
+* Interactive card: `border-strong` + `shadow-sm` on hover. Selected card:
+  `primary` border + 1px ring + `primary-subtle` wash.
 
 ### Tables
 
-* Header row: `stone-100` bg, `label` text, `stone-600`.
-* Rows: white with `stone-200` bottom border; hover `green-50`.
-* Zebra optional via `stone-100`. Numeric columns right-aligned, tabular figures.
+* Header row: `surface-muted` bg, `text-overline`, `fg-muted`.
+* Rows: white with `border` top border; hover `surface-muted`.
+Numeric columns right-aligned, tabular figures.
 * Sticky header on scroll; never color-only status cells.
 
 ### Badges / status pills
 
-* Pill shape (`radius-full`), `caption` weight 500, icon + label.
-* Health: Green `success`+`green-50`; Amber `warning`+`#FBF3E0`;
-  Red `danger`+`#FBECEC`. Always include a text label and a status dot/icon.
+* Use the `Badge` primitive: pill, `text-caption`, 24px tall, dot or icon + label.
+* Tones: neutral, success, warning, danger, info (text colour on its `-subtle`
+  fill). Health: On track `success` + check, At risk `warning` + triangle,
+  Critical `danger` + triangle. Always include a text label and a dot/icon.
 
 ### Navigation
 
-* Sidebar items: `body` text, 40px tall, `8px` icon gap; active = `green-700`
-  fill on the dark sidebar + left accent bar.
-* Top bar: white/`cream`, `stone-200` bottom border, search field centered-left.
+* Sidebar items: `text-body` medium, 40px tall, 12px icon gap; active =
+  `sidebar-active` fill + mint bar. Top bar: `surface`, `border` bottom border.
 
 ### Dialogs / modals
 
-* `radius-lg`, `shadow-lg`, `24px` padding, focus-trapped, ESC to close,
-  restore focus on close (FRONTEND_STANDARDS 15). Overlay: `ink` at 40% opacity.
+* Use the shared `Dialog` primitive (native `<dialog>` + `showModal()`; `modal`
+  and right-side `drawer` variants): `rounded-xl`, `shadow-lg`, 24px padding,
+  ESC to close, focus restored on close (FRONTEND_STANDARDS 15). Scrim:
+  `bg-overlay/50`, no blur.
 
 ### AI Assistant surfaces
 
 * Full-page and side-panel assistant (MASTER FR-020). Use a calm layout: white
-  message surface, user bubbles in `green-50`, assistant text on white.
+  message surface, user bubbles in `primary-subtle`, assistant text on white.
 * Show data-freshness, sources, and warnings as quiet `caption` metadata under
   answers (MASTER 15.7). Action proposals render in a bordered `radius-md` card
   with a clear primary confirm and secondary reject.
@@ -238,12 +255,16 @@ visual defaults; behavior/structure lives in
 
 ## 7. Iconography & Imagery
 
-* **Icons:** one line-icon set (e.g. Lucide, already common with shadcn/ui),
-  `1.5px` stroke, 20–24px. Consistent metaphor across the app.
+* **Icons:** the in-repo line-icon set (`components/icons`), `1.5px` stroke,
+  16px in buttons/badges, 20px in nav and inputs, 24px in state panels. Never
+  use emoji or text glyphs (check marks, bullets, arrows) as icons.
 * Icons carry `aria-hidden` when decorative; interactive icons have labels.
-* **Imagery:** minimal. Prefer illustration/empty-state art in brand green +
-  neutrals over stock photography. No busy backgrounds behind data.
-* **Avatars:** circular, initials fallback on `green-100`/`green-700`.
+* **Imagery:** photography is allowed on **pre-login / marketing surfaces only**
+  (the `/welcome` hero and the OG share image). Inside the app, data is the
+  content: no photos behind or beside tables, KPIs, boards, forms, empty states
+  or the assistant. Self-host under `public/images/` with provenance in
+  `public/images/CREDITS.md`. No busy backgrounds behind data.
+* **Avatars:** circular, initials fallback on `primary-soft`/`primary-active`.
 
 ---
 
@@ -253,6 +274,9 @@ visual defaults; behavior/structure lives in
   ease-in for exits.
 * Hover/press transitions on color and shadow only (`transition-colors`,
   `transition-shadow`). Avoid large translate/scale on data elements.
+* No looping decorative animation (float, drift, orbit, sheen) and no
+  route-level fade. Allowed: 150ms colour/shadow transitions, 160ms dialog
+  enter, skeleton shimmer, typing dots.
 * Respect `prefers-reduced-motion`: disable non-essential animation.
 * Loading uses calm skeletons (neutral shimmer), not spinners, for content areas.
 
@@ -264,70 +288,48 @@ Tokens are declared once as CSS variables and mapped into the Tailwind theme so
 components only ever use semantic classes (`bg-primary`, `text-muted`,
 `border-subtle`). No raw hex in components (FRONTEND_STANDARDS rule set).
 
+Colour tokens are stored as **space-separated RGB channels** so Tailwind alpha
+modifiers (`bg-primary/90`, `bg-overlay/50`) generate real CSS. If a token holds
+a hex value or Tailwind maps it as plain `var(--x)`, every alpha class silently
+emits nothing.
+
 ```css
-/* apps/web/src/app/theme.css — token source of truth */
+/* apps/web/src/app/theme.css - token source of truth (excerpt) */
 :root {
-  /* Brand */
-  --color-primary: #00754A;        /* green-700 */
-  --color-primary-hover: #1E8C63;  /* green-600 */
-  --color-primary-active: #0E4A34; /* green-800 */
-  --color-primary-fg: #FFFFFF;
-  --color-primary-subtle: #EEF6F2; /* green-50 */
-  --color-accent-gold: #C6A15B;
-
-  /* Surfaces */
-  --color-bg: #F7F4EC;             /* cream */
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #F2EFE9;  /* stone-100 */
-
-  /* Text */
-  --color-fg: #1B1A17;             /* ink */
-  --color-fg-body: #33302B;        /* stone-800 */
-  --color-fg-muted: #6B6357;       /* stone-600 */
-
-  /* Lines */
-  --color-border: #E7E2D9;         /* stone-200 */
-
-  /* Status */
-  --color-success: #00754A;
-  --color-warning: #B8860B;
-  --color-danger: #B4232A;
-  --color-info: #2A6F97;
-
-  /* Radius */
+  --color-primary: 0 117 74;
+  --color-primary-hover: 0 98 65;
+  --color-primary-active: 14 74 52;
+  --color-primary-fg: 255 255 255;
+  --color-primary-subtle: 232 243 238;
+  --color-primary-soft: 212 233 224;
+  --color-bg: 250 248 244;
+  --color-surface: 255 255 255;
+  --color-fg: 27 26 23;
+  --color-border: 230 226 218;
+  --color-border-strong: 140 132 120;
+  /* ...success/warning/danger/info (+ -subtle), sidebar, overlay: see theme.css */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 ```
 
 ```ts
-// tailwind.config.ts — map tokens to semantic utilities
+// tailwind.config.ts - map tokens to semantic utilities
+const c = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`;
 export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          DEFAULT: 'var(--color-primary)',
-          hover: 'var(--color-primary-hover)',
-          active: 'var(--color-primary-active)',
-          fg: 'var(--color-primary-fg)',
-          subtle: 'var(--color-primary-subtle)',
-        },
-        bg: 'var(--color-bg)',
-        surface: { DEFAULT: 'var(--color-surface)', muted: 'var(--color-surface-muted)' },
-        fg: { DEFAULT: 'var(--color-fg)', body: 'var(--color-fg-body)', muted: 'var(--color-fg-muted)' },
-        border: 'var(--color-border)',
-        success: 'var(--color-success)',
-        warning: 'var(--color-warning)',
-        danger: 'var(--color-danger)',
-        info: 'var(--color-info)',
+        primary: { DEFAULT: c('primary'), hover: c('primary-hover'), fg: c('primary-fg') /* ... */ },
+        bg: c('bg'),
+        surface: { DEFAULT: c('surface'), muted: c('surface-muted') },
+        border: { DEFAULT: c('border'), strong: c('border-strong') },
+        /* ... */
       },
-      borderRadius: {
-        sm: 'var(--radius-sm)',
-        md: 'var(--radius-md)',
-        lg: 'var(--radius-lg)',
-      },
+      // Unprefixed `border` must use the token, not Tailwind's gray-200.
+      borderColor: ({ theme }) => ({ ...theme('colors'), DEFAULT: c('border') }),
     },
   },
 } satisfies import('tailwindcss').Config;
@@ -336,7 +338,11 @@ export default {
 Rules:
 
 * Components reference semantic classes (`bg-primary`, `text-fg-muted`,
-  `border-border`), never hex or raw palette steps.
+  `border-border`), never hex or raw palette steps. Build UI from the primitives
+  in `src/components/ui` (Button, Field, Badge, Card, StatCard, Dialog, Menu,
+  Tabs) and `src/components/shared` (PageHeader, state panels).
+* After changing `tailwind.config.ts`, restart the Vite dev server: Tailwind
+  keeps the old config in memory until then.
 * A dark theme may be added later by overriding the same variables under a
   `.dark` scope — no component changes required.
 * Any new token requires updating this file first, then the Tailwind map.

@@ -253,6 +253,7 @@ class AssignmentService:
         return ProjectClosureResult(project=project, released_allocations=released)
 
     async def _require_project(self, principal: Principal, project_id: uuid.UUID) -> None:
+        principal.require_project_visible(project_id)
         project = await self._projects.get(principal.organization_id, project_id)
         if project is None:
             raise NotFound("Project not found")

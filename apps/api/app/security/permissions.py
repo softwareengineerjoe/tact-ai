@@ -23,6 +23,7 @@ class Permission(StrEnum):
     PEOPLE_AVAILABILITY_VIEW = "people.availability.view"
     PEOPLE_AVAILABILITY_MANAGE = "people.availability.manage"
     PEOPLE_WORKLOAD_VIEW = "people.workload.view"
+    PEOPLE_EXPORT = "people.export"
 
     TEAM_RECOMMEND = "team.recommend"
     TEAM_ASSIGN = "team.assign"
