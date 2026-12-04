@@ -1,4 +1,5 @@
 import type {
+  Feedback,
   FeedbackCategory,
   FeedbackStatus,
   FeedbackVisibility,
@@ -27,3 +28,22 @@ export const FEEDBACK_STATUS_LABELS: Record<FeedbackStatus, string> = {
   acknowledged: 'Acknowledged',
   closed: 'Closed',
 };
+
+/**
+ * Only the person the feedback is about can acknowledge it, and only shared
+ * feedback that is still open (the API enforces the same rule).
+ */
+export function canAcknowledgeFeedback(
+  feedback: Feedback,
+  employeeId: string | null | undefined,
+  hasAcknowledgePermission: boolean,
+): boolean {
+  return (
+    Boolean(employeeId) &&
+    employeeId === feedback.employee_id &&
+    hasAcknowledgePermission &&
+    feedback.visibility !== 'manager_only' &&
+    feedback.status !== 'acknowledged' &&
+    feedback.status !== 'closed'
+  );
+}

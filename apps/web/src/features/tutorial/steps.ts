@@ -6,7 +6,7 @@ export interface TourStep {
   id: string;
   title: string;
   body: string;
-  /** Route to navigate to before showing the step (top-level, always exists). */
+  /** Route to navigate to before showing the step. */
   route?: string;
   /** `data-tour` value of the element to spotlight. Omit for a centered card. */
   target?: string;
@@ -15,125 +15,271 @@ export interface TourStep {
   permission?: Permission;
 }
 
+/**
+ * Demo projects the tour can deep-link into. Either may be null (no project of
+ * that kind exists, or the list has not loaded); steps then fall back to the
+ * Projects list.
+ */
+export interface TourProjects {
+  /** A project that is still being staffed (shows the Team tab at work). */
+  staffingId: string | null;
+  /** A running project (shows the feedback, report, and tickets in use). */
+  activeId: string | null;
+}
+
+export const NO_TOUR_PROJECTS: TourProjects = { staffingId: null, activeId: null };
+
 /** "a Project Manager", "an Executive Viewer". */
 export function withArticle(label: string): string {
   return /^[aeiou]/i.test(label) ? `an ${label}` : `a ${label}`;
 }
 
-/**
- * What each role's tour says, in at most five steps: who you are, your home
- * page, your one key task, Ask Tia, and switching role. Add the Team Member
- * "My work" step here when that page exists.
- */
-interface RoleTour {
-  /** Two sentences: what you can do, what is hidden. */
-  intro: string;
-  home: Pick<TourStep, 'title' | 'body' | 'route' | 'target'>;
-  /** The key task; omitted when it is the same page as home. */
-  task?: Pick<TourStep, 'title' | 'body' | 'route' | 'target'>;
+/** A step as written for a role, before the demo project is known. */
+interface StepSpec
+  extends Pick<TourStep, 'id' | 'title' | 'body' | 'target' | 'placement'> {
+  route?: string;
+  /** Deep route into a demo project; resolved when a project is available. */
+  project?: {
+    kind: 'staffing' | 'active';
+    route: (projectId: string) => string;
+    /** Used when no project resolves: the Projects list, with softer copy. */
+    fallback: Pick<TourStep, 'body' | 'target'>;
+  };
 }
 
-const DASHBOARD_HOME = {
-  route: '/dashboard',
-  target: 'nav:/dashboard',
-} as const;
+const FALLBACK_PROJECTS_ROUTE = '/projects';
+const FALLBACK_PROJECTS_TARGET = 'nav:/projects';
 
-const PROJECTS_TASK = {
-  route: '/projects',
-  target: 'nav:/projects',
-} as const;
+const dashboardStep = (body: string): StepSpec => ({
+  id: 'dashboard',
+  title: 'Dashboard: what needs attention',
+  body,
+  route: '/dashboard',
+  target: 'dashboard-attention',
+  placement: 'auto',
+});
+
+const TEAM_BODY =
+  'Pick a role to see candidates ranked by Project Fit Score: their skills match plus availability for the project dates. Reserve holds someone for a week, Assign confirms them, and you make the final call.';
+
+const teamStep: StepSpec = {
+  id: 'team',
+  title: 'Team tab: staff a project',
+  body: TEAM_BODY,
+  placement: 'auto',
+  project: {
+    kind: 'staffing',
+    route: (id) => `/projects/${id}/team-builder`,
+    fallback: {
+      body: `Open a project, then its Team tab. ${TEAM_BODY}`,
+      target: FALLBACK_PROJECTS_TARGET,
+    },
+  },
+  target: 'team-builder-roles',
+};
+
+const BOARD_BODY =
+  'Every ticket sits in a column for its status. Drag a card to the next allowed column, or open it to use the next-step button or block it with a reason.';
+
+const ticketsBoardStep: StepSpec = {
+  id: 'tickets',
+  title: 'Tickets: the work board',
+  body: BOARD_BODY,
+  route: '/tickets',
+  target: 'tickets-board',
+  placement: 'auto',
+};
+
+const peopleStep = (body: string): StepSpec => ({
+  id: 'people',
+  title: 'People: your directory',
+  body,
+  route: '/people',
+  target: 'people-toolbar',
+  placement: 'auto',
+});
+
+const assistantStep = (body: string): StepSpec => ({
+  id: 'assistant',
+  title: 'Ask Tia from anywhere',
+  body,
+  target: 'assistant-button',
+  placement: 'bottom',
+});
+
+const switchRoleStep: StepSpec = {
+  id: 'switch-role',
+  title: 'Switch role to compare',
+  body: 'Use this menu to see the demo as another role. Pages and actions change to match.',
+  target: 'role-selector',
+  placement: 'bottom',
+};
+
+/** What each role's tour says (at most six steps each). */
+interface RoleTour {
+  intro: string;
+  steps: StepSpec[];
+}
 
 const ROLE_TOURS: Record<string, RoleTour> = {
   organization_admin: {
     intro:
-      'you can see and do everything: every project, person, ticket, and report. Other roles see less, and you can switch to compare.',
-    home: {
-      ...DASHBOARD_HOME,
-      title: 'Your home: the dashboard',
-      body: 'Start here to see what needs attention across all projects. Each tile opens the matching list.',
-    },
-    task: {
-      ...PROJECTS_TASK,
-      title: 'Staff a project',
-      body: 'Open a project and use its Team tab to compare candidates by Project Fit Score, then assign people to its roles. You always make the final call.',
-    },
+      'you oversee everything: projects, people, tickets, and reports. Use the Viewing as menu in the top bar any time to see the app as another role.',
+    steps: [
+      dashboardStep(
+        'See what needs attention across every project, ticket, and person. Open any tile to see the list behind it.',
+      ),
+      peopleStep(
+        'Add people here or import them from a CSV. Open anyone to edit their skills and availability, and export the list from the filters bar.',
+      ),
+      teamStep,
+      ticketsBoardStep,
+      assistantStep(
+        'Ask in plain language, for example "Which project roles are still unfilled?" Tia can also draft changes for you to approve.',
+      ),
+    ],
   },
   resource_manager: {
     intro:
-      'you own people and staffing: find who is available and assign them to project roles. You can read projects and reports, but you cannot edit projects or manage tickets.',
-    home: {
-      ...DASHBOARD_HOME,
-      title: 'Your home: the dashboard',
-      body: 'See capacity, who is overallocated, and which projects still need people.',
-    },
-    task: {
-      route: '/people',
-      target: 'nav:/people',
-      title: 'Find the right people',
-      body: 'Browse the directory, open a person to see their workload, then staff a project from its Team tab.',
-    },
+      'you keep the right people on the right projects. You will mostly manage skills and availability, and staff project roles.',
+    steps: [
+      dashboardStep(
+        'See who is available, who is overallocated, and which projects still have roles to fill. Open the People tile for the full list.',
+      ),
+      peopleStep(
+        'Add people here, then open anyone to edit their skills and availability. Filter by department and export a CSV from the bar below.',
+      ),
+      teamStep,
+      assistantStep(
+        'Ask in plain language, for example "Who is available for a new project?"',
+      ),
+      switchRoleStep,
+    ],
   },
   project_manager: {
     intro:
-      'you run projects end to end: plan the roles, build and approve the team, track tickets, and give feedback. You cannot edit the employee directory.',
-    home: {
-      ...DASHBOARD_HOME,
-      title: 'Your home: the dashboard',
-      body: 'See which of your projects need attention, then open one to act on it.',
-    },
-    task: {
-      ...PROJECTS_TASK,
-      title: 'Build a project team',
-      body: 'Open a project and use its Team tab to compare candidates by Project Fit Score, then reserve and assign people. From the project you can also open its tickets, feedback, and report.',
-    },
+      'you run projects from kickoff to delivery: build teams, move tickets along, and keep feedback and reports current. Use the Viewing as menu in the top bar to see the app as another role.',
+    steps: [
+      dashboardStep(
+        'See which projects, tickets, and people need attention, then open one to act on it.',
+      ),
+      {
+        id: 'project-hub',
+        title: 'Project hub: one place per project',
+        body: 'Every project has tabs for Overview, Team, Feedback, Report, and Settings. Manager-only feedback stays private, while shared feedback reaches the person.',
+        placement: 'auto',
+        target: 'project-tabs',
+        project: {
+          kind: 'active',
+          route: (id) => `/projects/${id}/feedback`,
+          fallback: {
+            body: 'Open a project to find tabs for Overview, Team, Feedback, Report, and Settings. Manager-only feedback stays private, while shared feedback reaches the person.',
+            target: FALLBACK_PROJECTS_TARGET,
+          },
+        },
+      },
+      teamStep,
+      ticketsBoardStep,
+      assistantStep(
+        'Ask in plain language, for example "Which tickets are currently blocked?" Tia can also draft changes for you to approve.',
+      ),
+    ],
   },
   executive_viewer: {
     intro:
-      'you get a read-only view of the portfolio: project status, capacity, and reports. You cannot create or change anything, which keeps this tour short.',
-    home: {
-      ...DASHBOARD_HOME,
-      title: 'Your home: the dashboard',
-      body: 'A portfolio snapshot: which projects are healthy, which are at risk, and how much capacity is free.',
-    },
-    task: {
-      ...PROJECTS_TASK,
-      title: 'Read a status report',
-      body: 'Open a project and choose its Report tab for progress, health, risks, and highlights this week.',
-    },
+      'you keep an eye on the whole portfolio. You will mostly check project health, free capacity, and weekly reports.',
+    steps: [
+      dashboardStep(
+        'See which projects are active, which tickets are blocked or overdue, and how much capacity is free.',
+      ),
+      {
+        id: 'report',
+        title: 'Report tab: the weekly status',
+        body: 'Every project has a weekly report with progress, health, risks, and highlights. Open any project and choose its Report tab.',
+        placement: 'auto',
+        target: 'project-report',
+        project: {
+          kind: 'active',
+          route: (id) => `/projects/${id}/reports`,
+          fallback: {
+            body: 'Open a project, then choose its Report tab. You get progress, health, risks, and highlights for the week.',
+            target: FALLBACK_PROJECTS_TARGET,
+          },
+        },
+      },
+      assistantStep('Ask in plain language, for example "Create a weekly status summary."'),
+      switchRoleStep,
+    ],
   },
   team_member: {
     intro:
-      'you focus on your own work: your assigned projects, your tickets, and feedback shared with you. Staffing, the people directory, and private feedback are hidden from this role.',
-    home: {
-      route: '/my-work',
-      target: 'nav:/my-work',
-      title: 'Your home: My work',
-      body: 'Your open tickets, deadlines, assigned projects, and feedback shared with you, all in one place.',
-    },
-    task: {
-      route: '/tickets',
-      target: 'nav:/tickets',
-      title: 'Your tickets',
-      body: 'Tickets are filtered to the ones assigned to you. Untick "Assigned to me" to see everything on your projects.',
-    },
+      'you focus on your own work. You will mostly check your tickets, deadlines, and the feedback shared with you.',
+    steps: [
+      {
+        id: 'my-work',
+        title: 'My work: your home',
+        body: 'Your open tickets, blocked items, and upcoming deadlines in one place. Your assigned projects and allocation are just below.',
+        route: '/my-work',
+        target: 'mywork-tickets',
+        placement: 'auto',
+      },
+      {
+        id: 'tickets',
+        title: 'Tickets: your board',
+        body: 'Your tickets show here by default. Untick "Assigned to me" to see the whole project, and open a ticket to read it and add a comment.',
+        route: '/tickets',
+        target: 'tickets-board',
+        placement: 'auto',
+      },
+      {
+        id: 'feedback',
+        title: 'Feedback shared with you',
+        body: "Feedback your managers share with you collects here. Acknowledge it right here to let them know you've read it.",
+        route: '/my-work',
+        target: 'mywork-feedback',
+        placement: 'auto',
+      },
+      assistantStep('Ask in plain language, for example "What\'s due this week?"'),
+      switchRoleStep,
+    ],
   },
 };
 
 const FALLBACK_TOUR: RoleTour = {
-  intro:
-    'here is a short look at what your role can do. Pages your role cannot open are hidden.',
-  home: {
-    route: '/',
-    target: 'nav-rail',
-    title: 'Your home',
-    body: 'Everything your role can open is listed in the sidebar.',
-  },
+  intro: 'here is a short look around. Everything you can open is listed in the sidebar.',
+  steps: [
+    {
+      id: 'home',
+      title: 'Your home',
+      body: 'The sidebar lists everything you can open.',
+      route: '/',
+      target: 'nav-rail',
+      placement: 'right',
+    },
+    switchRoleStep,
+  ],
 };
 
-/** The role-specific tour (at most five steps). */
+function resolveStep(spec: StepSpec, projects: TourProjects): TourStep {
+  const { project, ...rest } = spec;
+  if (!project) return rest;
+  const projectId = project.kind === 'staffing' ? projects.staffingId : projects.activeId;
+  // A staffing project is the best Team demo, but any project beats none.
+  const id = projectId ?? projects.activeId ?? projects.staffingId;
+  if (id) return { ...rest, route: project.route(id) };
+  return {
+    ...rest,
+    ...project.fallback,
+    route: FALLBACK_PROJECTS_ROUTE,
+    placement: 'right',
+  };
+}
+
+/** The role-specific tour (between 4 and 6 steps), with deep routes resolved. */
 export function buildTourSteps(
   roleKey: string | null,
   roleLabel: string,
+  projects: TourProjects = NO_TOUR_PROJECTS,
 ): TourStep[] {
   const tour = (roleKey && ROLE_TOURS[roleKey]) || FALLBACK_TOUR;
   const steps: TourStep[] = [
@@ -143,27 +289,10 @@ export function buildTourSteps(
       body: `As ${withArticle(roleLabel)}, ${tour.intro}`,
       placement: 'center',
     },
-    { id: 'home', placement: 'right', ...tour.home },
+    ...tour.steps.map((spec) => resolveStep(spec, projects)),
   ];
-  if (tour.task) {
-    steps.push({ id: 'task', placement: 'right', ...tour.task });
-  }
-  steps.push(
-    {
-      id: 'assistant',
-      title: 'Ask Tia from anywhere',
-      body: 'Tia answers using only what your role can see. For anything that changes data, Tia prepares a proposal that a person approves first.',
-      target: 'assistant-button',
-      placement: 'bottom',
-      permission: 'assistant.use',
-    },
-    {
-      id: 'switch-role',
-      title: 'Switch role to compare',
-      body: 'Use this menu to see the same demo as another role. Pages and actions change to match what that role is allowed to do.',
-      target: 'role-selector',
-      placement: 'bottom',
-    },
+  // Attach the permission gate for Tia here so every role shares one rule.
+  return steps.map((step) =>
+    step.id === 'assistant' ? { ...step, permission: 'assistant.use' as const } : step,
   );
-  return steps;
 }

@@ -14,10 +14,10 @@ import { useSession } from '@/app/auth/useSession';
 import { DemoRoleSelector } from '@/app/DemoRoleSelector';
 import { ABOUT_ITEM, getVisibleNavItems } from '@/app/navigation';
 import { BrandLogo, BrandMark } from '@/components/brand/BrandLogo';
-import { LogoutIcon, MenuIcon, SparklesIcon, XIcon } from '@/components/icons';
+import { LogoutIcon, MenuIcon, XIcon } from '@/components/icons';
 import { CommandPalette, ConfirmDialog, Toaster } from '@/components/shared';
 import { Button } from '@/components/ui';
-import { AssistantPanel } from '@/features/assistant';
+import { AssistantAvatar, AssistantPanel } from '@/features/assistant';
 import { NotificationBell } from '@/features/notifications';
 import { TourLauncher, TourOverlay } from '@/features/tutorial';
 import { useHasPermission } from '@/hooks/usePermissions';
@@ -258,7 +258,7 @@ export function AppLayout() {
       </aside>
 
       <div className='flex min-w-0 flex-1 flex-col'>
-        <header className='z-header flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 lg:px-8'>
+        <header className='z-header flex h-14 shrink-0 items-center gap-1.5 border-b border-border bg-surface px-4 sm:gap-2 lg:px-8'>
           <Button
             ref={menuButtonRef}
             variant='ghost'
@@ -287,10 +287,10 @@ export function AppLayout() {
             <Button
               variant='secondary'
               size='sm'
-              icon={<SparklesIcon className='h-4 w-4 text-primary' aria-hidden />}
+              icon={<AssistantAvatar size={18} />}
               onClick={toggleAssistant}
               data-tour='assistant-button'
-              className='max-sm:!px-0 max-sm:w-9'
+              className='shrink-0 max-sm:w-9 max-sm:!px-0'
             >
               <span className='max-sm:sr-only'>Ask Tia</span>
             </Button>

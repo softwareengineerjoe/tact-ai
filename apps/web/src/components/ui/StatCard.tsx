@@ -28,7 +28,7 @@ interface StatCardProps {
   /** 20px icon shown in a 32px chip (hidden in `size='sm'`). */
   icon?: ReactNode;
   tone?: StatTone;
-  /** One-line context under the value. */
+  /** Short context under the value (wraps on narrow screens). */
   hint?: string;
   /** Makes the whole card a link (only pass routes the role can open). */
   to?: string;
@@ -82,7 +82,7 @@ export function StatCard({
       </div>
       {hint || to ? (
         <div className='mt-1 flex items-center gap-1 text-caption text-fg-muted'>
-          {hint ? <span className='truncate'>{hint}</span> : null}
+          {hint ? <span className='min-w-0'>{hint}</span> : null}
           {to ? (
             <ChevronRightIcon aria-hidden className='ml-auto h-4 w-4 shrink-0' />
           ) : null}
@@ -96,7 +96,7 @@ export function StatCard({
     interactive: Boolean(to),
     className: cn(
       'flex flex-col shadow-xs',
-      compact ? 'p-3' : 'min-h-[6.5rem] p-4 sm:p-5',
+      compact ? 'p-3' : 'p-4 sm:min-h-[6.5rem] sm:p-5',
       className,
     ),
   });

@@ -45,7 +45,7 @@ export function PageHeader({
       {backTo ? (
         <Link
           to={backTo.to}
-          className='mb-3 inline-flex items-center gap-1.5 rounded-md text-label text-fg-muted transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+          className='mb-2 inline-flex min-h-6 items-center gap-1.5 rounded-md text-label text-fg-muted transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
         >
           <ArrowLeftIcon className='h-4 w-4' aria-hidden />
           {backTo.label}

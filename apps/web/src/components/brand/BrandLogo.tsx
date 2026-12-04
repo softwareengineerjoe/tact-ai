@@ -10,10 +10,18 @@ interface BrandLogoProps {
 }
 
 /**
- * TACT AI mark: a letter T built as a team graph. Two people-nodes joined across
- * the top, a stem down to an open ring (the seat being filled).
- * `solid` = green tile with white glyph (light backgrounds). `inverse` = white
- * tile with green glyph (dark green surfaces such as the sidebar).
+ * The "Spark-T" (32-unit grid): a four-point AI spark whose side points form
+ * the crossbar and whose long lower point forms the stem of a T. Team and AI in
+ * one shape. Tia's avatar is built from the same spark, so the two read as one
+ * family.
+ */
+export const SPARK_T_PATH =
+  'M16 5Q18.5 8.5 27.4 11Q18.5 13.5 16 27.4Q13.5 13.5 4.6 11Q13.5 8.5 16 5Z';
+
+/**
+ * TACT AI mark. `solid` = green tile, white Spark-T, mint core (light
+ * backgrounds). `inverse` = white tile, green Spark-T, mint core (dark green
+ * surfaces such as the sidebar).
  * Original artwork; no third-party or trademarked assets.
  */
 export function BrandMark({
@@ -24,8 +32,6 @@ export function BrandMark({
   variant?: 'solid' | 'inverse';
 }) {
   const inverse = variant === 'inverse';
-  const glyphStroke = inverse ? 'stroke-primary' : 'stroke-primary-fg';
-  const glyphFill = inverse ? 'fill-primary' : 'fill-primary-fg';
   return (
     <svg
       viewBox='0 0 32 32'
@@ -33,39 +39,15 @@ export function BrandMark({
       role='img'
       aria-label='TACT AI'
     >
-      <rect
-        width='32'
-        height='32'
-        rx='8'
-        className={inverse ? 'fill-primary-fg' : 'fill-primary'}
-      />
-      <path
-        d='M9.5 11h13M16 11v7.6'
-        fill='none'
-        strokeWidth='2.4'
-        strokeLinecap='round'
-        className={glyphStroke}
-      />
-      <circle cx='9.5' cy='11' r='3' className={glyphFill} />
-      <circle cx='22.5' cy='11' r='3' className={glyphFill} />
-      <circle
-        cx='16'
-        cy='22'
-        r='2.6'
-        fill='none'
-        strokeWidth='2.2'
-        className={glyphStroke}
-      />
+      <rect width='32' height='32' rx='8' className={inverse ? 'fill-primary-fg' : 'fill-primary'} />
+      <path d={SPARK_T_PATH} className={inverse ? 'fill-primary' : 'fill-primary-fg'} />
+      <circle cx='16' cy='11' r='2' className='fill-accent-mint' />
     </svg>
   );
 }
 
 /** Mark plus live-text wordmark (inherits the app font). */
-export function BrandLogo({
-  markOnly = false,
-  className,
-  variant = 'dark',
-}: BrandLogoProps) {
+export function BrandLogo({ markOnly = false, className, variant = 'dark' }: BrandLogoProps) {
   const onDark = variant === 'light';
   return (
     <span className='inline-flex items-center gap-2.5'>
@@ -77,7 +59,8 @@ export function BrandLogo({
             onDark ? 'text-primary-fg' : 'text-fg',
           )}
         >
-          TACT<span className='font-medium opacity-65'> AI</span>
+          TACT
+          <span className={onDark ? 'text-accent-mint' : 'text-primary'}> AI</span>
         </span>
       )}
     </span>

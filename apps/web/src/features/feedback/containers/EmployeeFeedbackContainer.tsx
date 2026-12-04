@@ -1,9 +1,17 @@
+import { useQueryClient } from '@tanstack/react-query';
+
+import { useSession } from '@/app/auth/useSession';
 import {
   EmptyState,
   ErrorState,
   ForbiddenState,
   LoadingState,
+  toast,
 } from '@/components/shared';
+import { useAcknowledgeFeedback } from '@/features/feedback/api/useAcknowledgeFeedback';
+import { feedbackKeys } from '@/features/feedback/api/feedbackKeys';
+import { canAcknowledgeFeedback } from '@/features/feedback/utils';
+import { useHasPermission } from '@/hooks/usePermissions';
 import { useEmployeeFeedback } from '@/features/feedback/api/useEmployeeFeedback';
 import { ReceivedFeedbackList } from '@/features/feedback/components/ReceivedFeedbackList';
 
@@ -24,6 +32,11 @@ export function EmployeeFeedbackContainer({
 }: EmployeeFeedbackContainerProps) {
   const { data, isPending, isError, error, refetch } =
     useEmployeeFeedback(employeeId);
+  const { employee } = useSession();
+  const has = useHasPermission();
+  const queryClient = useQueryClient();
+  const acknowledge = useAcknowledgeFeedback();
+  const isSelf = employeeName === 'You';
 
   if (isPending)
     return (
@@ -39,13 +52,35 @@ export function EmployeeFeedbackContainer({
       <EmptyState
         title='No feedback yet'
         description={
-          employeeName
-            ? `${employeeName} has not received any feedback you can view.`
-            : 'This employee has not received any feedback you can view.'
+          isSelf
+            ? 'Feedback your managers share with you will show up here.'
+            : employeeName
+              ? `${employeeName} has not received any feedback you can view.`
+              : 'This employee has not received any feedback you can view.'
         }
       />
     );
   }
 
-  return <ReceivedFeedbackList items={data} />;
+  return (
+    <ReceivedFeedbackList
+      items={data}
+      canAcknowledge={(feedback) =>
+        canAcknowledgeFeedback(feedback, employee?.id, has('feedback.acknowledge'))
+      }
+      onAcknowledge={(feedback) =>
+        acknowledge.mutate(
+          { feedbackId: feedback.id, projectId: feedback.project_id },
+          {
+            onSuccess: () => {
+              void queryClient.invalidateQueries({ queryKey: feedbackKeys.employee(employeeId) });
+              toast.success('Feedback acknowledged');
+            },
+            onError: (err) => toast.error(err.message),
+          },
+        )
+      }
+      acknowledgingId={acknowledge.isPending ? (acknowledge.variables?.feedbackId ?? null) : null}
+    />
+  );
 }

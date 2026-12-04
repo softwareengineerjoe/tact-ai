@@ -31,11 +31,11 @@ export function MemberDashboardView({ data, headings }: MemberDashboardViewProps
 
   return (
     <div className='space-y-8'>
-      <section aria-labelledby='member-work'>
+      <section aria-labelledby='member-work' data-tour='mywork-tickets'>
         <h2 id='member-work' className='mb-3 text-h2 text-fg'>
           {workHeading}
         </h2>
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard label='Open tickets' value={tickets.open} />
           <StatCard label='Blocked' value={tickets.blocked} tone='danger' />
           <StatCard label='Overdue' value={tickets.overdue} tone='danger' />
@@ -47,7 +47,7 @@ export function MemberDashboardView({ data, headings }: MemberDashboardViewProps
         <h2 id='member-allocation' className='mb-3 text-h2 text-fg'>
           Allocation
         </h2>
-        <div className='grid grid-cols-2 gap-4 lg:grid-cols-3'>
+        <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2'>
           <StatCard
             label='Allocated now'
             value={`${allocation.confirmed_percent}%`}

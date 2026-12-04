@@ -108,7 +108,7 @@ export function TiaSection({ onStartTour }: TiaSectionProps) {
             </Button>
             <a
               href='#choose-role'
-              className='rounded-md text-body font-medium text-primary-fg underline underline-offset-4 hover:text-accent-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-mint max-sm:text-center'
+              className='rounded-md py-1 text-body font-medium text-primary-fg underline underline-offset-4 hover:text-accent-mint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-mint max-sm:text-center'
             >
               or choose a role
             </a>
@@ -125,9 +125,6 @@ export function TiaSection({ onStartTour }: TiaSectionProps) {
               <span id='tia-example-title' className='block text-label text-fg'>
                 Tia <span className='sr-only'>, example conversation</span>
               </span>
-            </span>
-            <span className='ml-auto rounded-full bg-surface-muted px-2.5 py-1 text-caption font-medium text-fg-body'>
-              Answering as Project Manager
             </span>
           </figcaption>
 

@@ -73,7 +73,7 @@ export function ContributionSummary({ tickets }: ContributionSummaryProps) {
           {range ? `Data from ${range}` : 'No ticket data yet'}
         </p>
       </div>
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
+      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2'>
         {metrics.map((metric) => (
           <StatCard
             key={metric.label}

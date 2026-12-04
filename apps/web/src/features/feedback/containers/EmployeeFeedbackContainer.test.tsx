@@ -1,4 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+
+import { SessionContext, type Session } from '@/app/auth/useSession';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EmployeeFeedbackContainer } from '@/features/feedback/containers/EmployeeFeedbackContainer';
@@ -6,6 +10,21 @@ import type { Feedback } from '@/features/feedback/types';
 import type { ApiError } from '@/services/httpClient';
 
 const useEmployeeFeedback = vi.fn();
+
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const session: Session = {
+    userId: 'u1',
+    organizationId: 'o1',
+    roles: ['project_manager'],
+    permissions: ['feedback.view_shared'],
+  };
+  return rtlRender(
+    <QueryClientProvider client={client}>
+      <SessionContext.Provider value={session}>{ui}</SessionContext.Provider>
+    </QueryClientProvider>,
+  );
+}
 
 vi.mock('@/features/feedback/api/useEmployeeFeedback', () => ({
   useEmployeeFeedback: (employeeId: string) => useEmployeeFeedback(employeeId),

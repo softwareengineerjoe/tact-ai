@@ -117,10 +117,13 @@ export function AssistantContainer({ className }: AssistantContainerProps) {
     composerRef.current?.querySelector('textarea')?.focus();
   }, [newChatToken]);
 
-  // Keep the newest content in view as messages and stream tokens arrive.
+  // Keep the newest content in view as messages and stream tokens arrive. The
+  // welcome (no messages yet) reads from the top, so short screens see Tia's
+  // greeting first.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    el.scrollTop = history.length === 0 && turns.length === 0 ? 0 : el.scrollHeight;
   }, [history.length, turns]);
 
   const updateTurn = (turnId: string, update: (turn: LocalTurn) => LocalTurn) =>
@@ -273,7 +276,7 @@ export function AssistantContainer({ className }: AssistantContainerProps) {
 function ThinkingIndicator() {
   return (
     <div className='flex items-center gap-3 text-body text-fg-muted'>
-      <AssistantAvatar size={24} />
+      <AssistantAvatar size={24} state='thinking' />
       <span>
         Tia is thinking
         <TypingDots />

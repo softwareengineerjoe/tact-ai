@@ -31,7 +31,7 @@ export function TicketWorkflow({ status }: { status: TicketStatus }) {
             />
             <span
               className={cn(
-                'mt-1.5 block truncate text-caption',
+                'mt-1.5 block text-caption leading-tight sm:truncate',
                 current ? 'font-semibold text-fg' : done ? 'text-fg-body' : 'text-fg-muted',
               )}
             >

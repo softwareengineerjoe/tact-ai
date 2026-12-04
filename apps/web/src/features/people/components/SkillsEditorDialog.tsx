@@ -168,8 +168,8 @@ function SkillsForm({
               data-row={row.key}
               className='rounded-lg border border-border bg-surface p-3'
             >
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-[1fr_9.5rem_5.5rem_auto] sm:items-start'>
-                <Field label='Skill' error={errors[row.key]?.name} className='col-span-2 sm:col-span-1'>
+              <div className='grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3 sm:grid-cols-[1fr_9.5rem_5.5rem_auto] sm:items-start'>
+                <Field label='Skill' error={errors[row.key]?.name} className='min-w-0'>
                   {(control) => (
                     <Input
                       {...control}
@@ -180,7 +180,7 @@ function SkillsForm({
                     />
                   )}
                 </Field>
-                <Field label='Proficiency'>
+                <Field label='Proficiency' className='min-w-0'>
                   {(control) => (
                     <Select
                       {...control}
@@ -197,7 +197,7 @@ function SkillsForm({
                     </Select>
                   )}
                 </Field>
-                <Field label='Years' error={errors[row.key]?.years}>
+                <Field label='Years' error={errors[row.key]?.years} className='min-w-0'>
                   {(control) => (
                     <Input
                       {...control}
@@ -207,7 +207,8 @@ function SkillsForm({
                     />
                   )}
                 </Field>
-                <div className='col-span-2 flex justify-end sm:col-span-1 sm:pt-[1.625rem]'>
+                {/* Phones: remove sits beside the skill name, saving a row. */}
+                <div className='col-start-2 row-start-1 flex justify-end pt-[1.625rem] sm:col-start-auto sm:row-start-auto'>
                   <Button
                     variant='ghost'
                     iconOnly

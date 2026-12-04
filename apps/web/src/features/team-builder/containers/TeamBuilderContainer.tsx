@@ -260,7 +260,11 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
 
   return (
     <div className='space-y-8'>
-      <section aria-labelledby='tb-role-heading' className='space-y-3'>
+      <section
+        aria-labelledby='tb-role-heading'
+        data-tour='team-builder-roles'
+        className='space-y-3'
+      >
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <StepHeading step={1} id='tb-role-heading'>
             Choose a role to staff
@@ -351,7 +355,11 @@ export function TeamBuilderContainer({ projectId }: TeamBuilderContainerProps) {
         </ul>
       </section>
 
-      <section aria-labelledby='tb-candidates-heading' className='space-y-3'>
+      <section
+        aria-labelledby='tb-candidates-heading'
+        data-tour='team-builder-candidates'
+        className='space-y-3'
+      >
         <StepHeading step={2} id='tb-candidates-heading'>
           Recommended candidates
         </StepHeading>

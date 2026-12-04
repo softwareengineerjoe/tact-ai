@@ -33,7 +33,8 @@ export function NotificationListView({
             <li
               key={notification.id}
               className={cn(
-                'flex items-start justify-between gap-3 p-3 transition-colors hover:bg-surface-muted',
+                // Phones stack "Mark read" under the text so the message keeps the full width.
+                'flex flex-col gap-1 p-3 transition-colors hover:bg-surface-muted sm:flex-row sm:items-start sm:justify-between sm:gap-3',
                 cardAccent(notification.is_read ? null : 'primary'),
               )}
             >
@@ -77,7 +78,7 @@ export function NotificationListView({
                 <Button
                   variant='ghost'
                   size='sm'
-                  className='shrink-0'
+                  className='shrink-0 self-start max-sm:ml-2'
                   onClick={() => onMarkRead(notification.id)}
                   disabled={pendingId === notification.id}
                   aria-label={`Mark "${notification.title}" as read`}

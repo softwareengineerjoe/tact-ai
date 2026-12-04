@@ -55,7 +55,7 @@ export function HowItWorks() {
               <h3 className='text-h3 text-fg'>{step.title}</h3>
             </div>
             <p className='mt-2 flex-1 text-body font-normal text-fg-muted'>{step.body}</p>
-            <ProductFrame name={step.image} alt={step.alt} chrome zoom className='mt-4' />
+            <ProductFrame name={step.image} alt={step.alt} chrome zoom mobile className='mt-4' />
           </li>
         ))}
       </ol>

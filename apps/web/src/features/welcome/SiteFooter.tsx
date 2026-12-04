@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui';
 import { scrollToTop } from './scrollToSection';
 
 const LINK =
-  'rounded-sm text-body font-normal text-fg-body underline-offset-4 hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'inline-flex min-h-6 items-center rounded-sm text-body font-normal text-fg-body underline-offset-4 hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 const SECTIONS = [
   ['How it works', '#how-it-works'],
@@ -39,7 +39,7 @@ export function SiteFooter({ onStartTour, topHeadingId }: SiteFooterProps) {
 
           <nav aria-label='Footer'>
             <h2 className='text-overline uppercase text-fg-muted'>Explore</h2>
-            <ul className='mt-3 space-y-2'>
+            <ul className='mt-3 space-y-1'>
               {SECTIONS.map(([label, href]) => (
                 <li key={href}>
                   <a href={href} className={LINK}>
@@ -52,7 +52,7 @@ export function SiteFooter({ onStartTour, topHeadingId }: SiteFooterProps) {
 
           <div>
             <h2 className='text-overline uppercase text-fg-muted'>Start</h2>
-            <ul className='mt-3 space-y-2'>
+            <ul className='mt-3 space-y-1'>
               <li>
                 <button type='button' onClick={onStartTour} className={LINK}>
                   Start the guided demo

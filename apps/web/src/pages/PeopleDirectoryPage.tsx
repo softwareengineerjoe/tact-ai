@@ -18,17 +18,19 @@ export function PeopleDirectoryPage() {
         description='Everyone in your organization. Open a person to see their work, allocation and feedback.'
         actions={
           <PermissionGate permission='people.edit'>
-            <Link to='/imports' className={buttonClasses({ variant: 'secondary' })}>
-              <UploadIcon aria-hidden className='h-4 w-4' />
-              Import people
-            </Link>
-            <Button
-              variant='primary'
-              icon={<PlusIcon aria-hidden className='h-4 w-4' />}
-              onClick={() => setAdding(true)}
-            >
-              Add person
-            </Button>
+            <div data-tour='people-toolbar' className='flex flex-wrap items-center gap-2'>
+              <Link to='/imports' className={buttonClasses({ variant: 'secondary' })}>
+                <UploadIcon aria-hidden className='h-4 w-4' />
+                Import people
+              </Link>
+              <Button
+                variant='primary'
+                icon={<PlusIcon aria-hidden className='h-4 w-4' />}
+                onClick={() => setAdding(true)}
+              >
+                Add person
+              </Button>
+            </div>
           </PermissionGate>
         }
       />
